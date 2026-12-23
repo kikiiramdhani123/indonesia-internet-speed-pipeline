@@ -1,0 +1,22 @@
+# Rahasia: jangan pernah masuk Git
+.env
+secrets/*
+!secrets/.gitkeep
+
+# Data dan hasil build
+data/*
+!data/.gitkeep
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+logs/
+
+# Python, editor, OS
+__pycache__/
+*.pyc
+.pytest_cache/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

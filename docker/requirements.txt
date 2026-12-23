@@ -1,0 +1,6 @@
+# dbt-core 1.12 ke atas mengunduh file dari GitHub Releases waktu di-install.
+# Versi 1.11 seluruhnya dari PyPI, jadi bisa di-build di jaringan yang membatasi GitHub.
+dbt-core==1.11.17
+dbt-bigquery==1.11.3
+dbt-duckdb==1.11.1
+duckdb==1.5.5

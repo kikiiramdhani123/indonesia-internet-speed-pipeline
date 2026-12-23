@@ -1,0 +1,18 @@
+# Tidak ada rahasia di file ini; semuanya dibaca dari environment variable
+internet_speed:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH') }}"
+      threads: 4
+    bigquery:
+      type: bigquery
+      method: service-account
+      keyfile: "{{ env_var('GOOGLE_APPLICATION_CREDENTIALS') }}"
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: internet_speed
+      location: "{{ env_var('BQ_LOCATION', 'US') }}"
+      threads: 4
+      # Query yang membaca lebih dari 10 GB langsung ditolak (penjaga kuota 1 TiB/bulan)
+      maximum_bytes_billed: 10000000000
