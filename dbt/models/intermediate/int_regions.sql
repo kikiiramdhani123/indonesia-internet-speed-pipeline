@@ -23,22 +23,35 @@ best_province as (
         order by st_area(st_intersection(regencies.geom, provinces.geom)) desc
     ) = 1
 
+),
+
+named as (
+
+    select
+        regencies.region_id,
+        case
+            when regencies.source_name like 'Kota %' then regencies.source_name
+            else 'Kabupaten ' || regencies.source_name
+        end as region_name,
+        case when regencies.source_name like 'Kota %' then 'Kota' else 'Kabupaten' end as region_type,
+        case
+            -- Pulau-pulaunya tidak tergambar di batas provinsi versi 2017
+            when regencies.source_name = 'Kepulauan Seribu' then 'DKI Jakarta'
+            else province_names.province_name
+        end as province_name,
+        regencies.geom
+    from regencies
+    left join best_province on regencies.region_id = best_province.region_id
+    left join {{ ref('province_names') }} as province_names
+        on best_province.province_source_name = province_names.source_name
+
 )
 
 select
-    regencies.region_id,
-    case
-        when regencies.source_name like 'Kota %' then regencies.source_name
-        else 'Kabupaten ' || regencies.source_name
-    end as region_name,
-    case when regencies.source_name like 'Kota %' then 'Kota' else 'Kabupaten' end as region_type,
-    case
-        -- Pulau-pulaunya tidak tergambar di batas provinsi versi 2017
-        when regencies.source_name = 'Kepulauan Seribu' then 'DKI Jakarta'
-        else province_names.province_name
-    end as province_name,
-    regencies.geom
-from regencies
-left join best_province on regencies.region_id = best_province.region_id
-left join {{ ref('province_names') }} as province_names
-    on best_province.province_source_name = province_names.source_name
+    -- Key angka yang pendek untuk fact table
+    row_number() over (order by province_name, region_name)::int as region_key,
+    *,
+    -- Titik yang pasti berada di dalam wilayah, untuk peta di dashboard
+    st_x(st_pointonsurface(geom)) as longitude,
+    st_y(st_pointonsurface(geom)) as latitude
+from named

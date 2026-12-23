@@ -3,6 +3,8 @@ models:
     description: 514 kabupaten/kota dengan provinsinya.
     data_tests: [{row_count_equals: {arguments: {expected: 514}}}]
     columns:
+      - name: region_key
+        data_tests: [not_null, unique]
       - name: region_id
         data_tests: [not_null, unique]
       - name: region_name
@@ -35,3 +37,17 @@ models:
               arguments:
                 to: ref('int_regions')
                 field: region_id
+
+  - name: int_indonesia_performance
+    description: Data petak di Indonesia, diisi per kuartal.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [quadkey, quarter_start, network_type]
+
+  - name: int_country_performance
+    description: Agregat per negara, diisi per kuartal.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [country_code, quarter_start, network_type]

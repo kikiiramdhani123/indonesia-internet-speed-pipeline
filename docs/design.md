@@ -51,11 +51,12 @@ Data Studio
 | Tabel | Grain (satu baris =) | Isi utama |
 |---|---|---|
 | `fct_network_performance` | satu petak di Indonesia × kuartal × jenis jaringan | download, upload, latency, jumlah tes, jumlah device |
-| `fct_country_quarter` | satu negara × kuartal × jenis jaringan | total tes dan pembilang rata-rata tertimbang |
+| `fct_country_quarter` | satu negara × kuartal × jenis jaringan | rata-rata tertimbang, jumlah tes, jumlah petak |
 | `dim_region` | satu kabupaten/kota | nama, provinsi |
-| `dim_country` | satu negara | nama, kode ISO |
+| `dim_country` | satu negara, plus baris `UNK` | nama, benua, penanda ASEAN |
 | `dim_quarter` | satu kuartal | tahun, kuartal, tanggal mulai |
 | `dim_network_type` | mobile atau fixed | nama |
+| `rpt_region_quarter` | satu kabupaten/kota × kuartal × jenis jaringan | tabel siap pakai untuk dashboard, termasuk pertumbuhan tahunan |
 
 Aturan metrik: rata-rata kecepatan selalu ditimbang dengan `tests`. Hasilnya bukan median resmi Ookla, dan jumlah `devices` tidak boleh dijumlah lintas petak atau kuartal sebagai jumlah orang unik.
 
@@ -70,6 +71,9 @@ Aturan metrik: rata-rata kecepatan selalu ditimbang dengan `tests`. Hasilnya buk
 | Lokasi petak disimpan di `int_tile_locations` (incremental) | Lokasi petak tidak berubah, jadi kuartal berikutnya cukup memproses petak baru. |
 | Batas negara dipotong per 1 × 1 derajat | Join 7,9 juta petak ke negara turun dari lebih dari 9 menit (dihentikan) menjadi 14 detik (2 core). |
 | Generic test dibuat sendiri, tanpa dbt_utils | `dbt deps` mengunduh paket dari GitHub. |
+| Strategi incremental `replace_slice` buatan sendiri | `delete+insert` bawaan mencocokkan setiap baris lama dengan setiap baris baru. Run ulang satu kuartal macet lebih dari 8 menit (dihentikan); sekarang satu `dbt build` 28 detik. |
+| Petak tanpa negara masuk ke baris `UNK` | Total tes di fact table tetap sama persis dengan sumbernya. |
+| Wilayah dengan kurang dari 100 tes ditandai `is_low_sample` | Rata-ratanya kurang bisa diandalkan, dan tidak dipakai sebagai pembanding tahunan. Angka 100 adalah asumsi. |
 | Lokasi BigQuery `US` | Lokasi dataset tidak bisa diubah setelah dibuat; dipilih satu untuk semuanya. |
 | dbt Core 1.11.17, bukan 1.12 atau 2.0 | Versi 1.12 mengunduh file dari GitHub Releases waktu di-install, dan koneksi itu diputus di laptop pengembangan. Critical support 1.11 berakhir 18 Des 2026, jadi naik versi kalau akses GitHub Releases sudah tersedia. |
 

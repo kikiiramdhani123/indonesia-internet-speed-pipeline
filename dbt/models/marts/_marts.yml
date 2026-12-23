@@ -1,0 +1,156 @@
+models:
+  - name: dim_region
+    description: 514 kabupaten/kota.
+    columns:
+      - name: region_key
+        description: Surrogate key.
+        data_tests:
+          - not_null
+          - unique
+      - name: region_name
+        data_tests:
+          - not_null
+          - unique
+      - name: province_name
+        description: Nama provinsi (34 provinsi, sebelum pemekaran Papua 2022).
+        data_tests:
+          - not_null
+      - name: longitude
+        description: Titik di dalam wilayah, untuk peta.
+        data_tests:
+          - not_null
+      - name: latitude
+        description: Titik di dalam wilayah, untuk peta.
+        data_tests:
+          - not_null
+
+  - name: dim_country
+    description: Negara dan wilayah, ditambah satu baris UNK untuk petak yang tidak diketahui negaranya.
+    columns:
+      - name: country_code
+        description: Kode Natural Earth (ADM0_A3); sebagian kecil berbeda dari ISO.
+        data_tests:
+          - not_null
+          - unique
+      - name: country_name
+        data_tests:
+          - not_null
+      - name: is_asean
+        description: Anggota ASEAN, termasuk Timor-Leste.
+        data_tests:
+          - not_null
+
+  - name: dim_quarter
+    description: Kuartal yang datanya tersedia.
+    columns:
+      - name: quarter_key
+        description: Tahun dan kuartal, misalnya 20263.
+        data_tests:
+          - not_null
+          - unique
+      - name: quarter_start
+        data_tests:
+          - not_null
+          - unique
+
+  - name: dim_network_type
+    description: Jenis jaringan.
+    columns:
+      - name: network_type_key
+        data_tests:
+          - not_null
+          - unique
+      - name: network_type
+        data_tests:
+          - not_null
+          - unique
+
+  - name: fct_network_performance
+    description: Kecepatan internet per petak di Indonesia.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [quadkey, quarter_key, network_type_key]
+    columns:
+      - name: quadkey
+        description: Alamat petak (degenerate dimension).
+        data_tests:
+          - not_null
+      - name: region_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_region')
+                field: region_key
+      - name: quarter_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_quarter')
+                field: quarter_key
+      - name: network_type_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_network_type')
+                field: network_type_key
+      - name: tests
+        description: Bobot untuk menghitung rata-rata.
+        data_tests:
+          - not_null
+      - name: devices
+        description: Jangan dijumlah sebagai orang unik.
+        data_tests:
+          - not_null
+
+  - name: fct_country_quarter
+    description: Kecepatan internet per negara. Rata-rata ditimbang jumlah tes.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [country_code, quarter_key, network_type_key]
+    columns:
+      - name: country_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_country')
+                field: country_code
+      - name: quarter_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_quarter')
+                field: quarter_key
+      - name: network_type_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_network_type')
+                field: network_type_key
+      - name: tests
+        data_tests:
+          - not_null
+
+  - name: rpt_region_quarter
+    description: Tabel dashboard per kabupaten/kota. Rata-rata ditimbang jumlah tes.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [region_name, quarter_start, network_type]
+    columns:
+      - name: avg_download_mbps
+        data_tests:
+          - not_null
+      - name: download_growth_yoy
+        description: Pertumbuhan dibanding kuartal yang sama tahun lalu. NULL kalau data tahun lalu belum ada atau tesnya terlalu sedikit.
+      - name: is_low_sample
+        description: True kalau tesnya terlalu sedikit untuk diandalkan.
+        data_tests:
+          - not_null
