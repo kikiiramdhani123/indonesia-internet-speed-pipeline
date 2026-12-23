@@ -17,16 +17,16 @@ Pertanyaan yang dijawab:
 | Sumber | Isi | Lisensi |
 |---|---|---|
 | Ookla Open Data (S3 publik, Parquet) | 62 file: 31 kuartal (Q1 2019 – Q3 2026) × mobile dan fixed | CC BY-NC-SA 4.0 |
-| geoBoundaries IDN ADM2 | 519 batas kabupaten/kota, versi 2020 | CC BY 3.0 IGO |
+| geoBoundaries IDN ADM2 | 519 poligon versi 2020: 514 kabupaten/kota + 5 area lain (danau, waduk, hutan) | CC BY 3.0 IGO |
 | geoBoundaries IDN ADM1 | 34 batas provinsi, versi 2017 | ODbL 1.0 |
 | Natural Earth 10m | batas negara | public domain |
 
 Hasil pengukuran 23 Des 2026:
 
 - Total 301.440.856 baris (mobile 117.445.731, fixed 183.995.125), 15,7 GB Parquet.
-- Q3 2026: 10.118.288 baris global. Yang titiknya jatuh di Indonesia 437.283 baris (mobile 181.801, fixed 255.482), berisi 8,9 juta tes, mengisi 518 dari 519 kabupaten/kota.
+- Q3 2026: 10.118.288 baris global. Yang titiknya jatuh di kabupaten/kota 437.126 baris (mobile 181.714, fixed 255.412), berisi 8,9 juta tes, mengisi seluruh 514 kabupaten/kota.
 - `quadkey` unik per file pada Q3 2026.
-- Schema drift: file 2019 (4 kuartal) dan Q3 2021 tidak punya `tile_x`, `tile_y`, `avg_lat_down_ms`, `avg_lat_up_ms`. Koordinat dihitung dari kolom `tile` atau `quadkey`.
+- Schema drift: file 2019 (4 kuartal) dan Q3 2021 tidak punya `tile_x`, `tile_y`, `avg_lat_down_ms`, `avg_lat_up_ms`. Koordinat dihitung dari `quadkey` untuk semua kuartal; selisihnya dengan kolom resmi hanya pembulatan (maksimal 0,00005 derajat).
 
 ## Arsitektur
 
@@ -67,12 +67,16 @@ Aturan metrik: rata-rata kecepatan selalu ditimbang dengan `tests`. Hasilnya buk
 | Hanya data Indonesia dan agregat negara yang masuk BigQuery | Kuota sandbox 10 GiB berlaku seumur hidup project; menghapus data tidak mengembalikannya. |
 | Satu tabel per kuartal × jenis jaringan | Load ulang cukup menimpa satu tabel, tanpa DML. |
 | Clustering, bukan partition per tanggal | Partition kuartal lama langsung melewati batas umur 60 hari di sandbox. |
+| Lokasi petak disimpan di `int_tile_locations` (incremental) | Lokasi petak tidak berubah, jadi kuartal berikutnya cukup memproses petak baru. |
+| Batas negara dipotong per 1 × 1 derajat | Join 7,9 juta petak ke negara turun dari lebih dari 9 menit (dihentikan) menjadi 14 detik (2 core). |
+| Generic test dibuat sendiri, tanpa dbt_utils | `dbt deps` mengunduh paket dari GitHub. |
 | Lokasi BigQuery `US` | Lokasi dataset tidak bisa diubah setelah dibuat; dipilih satu untuk semuanya. |
 | dbt Core 1.11.17, bukan 1.12 atau 2.0 | Versi 1.12 mengunduh file dari GitHub Releases waktu di-install, dan koneksi itu diputus di laptop pengembangan. Critical support 1.11 berakhir 18 Des 2026, jadi naik versi kalau akses GitHub Releases sudah tersedia. |
 
 ## Batasan yang ditulis di README
 
 - Batas wilayah versi 2020, jadi provinsi hasil pemekaran Papua 2022 belum ada.
+- Sekitar 1,9% tes dunia tidak punya negara karena titik tengah petaknya jatuh di laut.
 - Satu baris adalah rata-rata tes di satu petak sekitar 600 × 600 meter; data operator tidak tersedia.
 - Tabel BigQuery kedaluwarsa setelah 60 hari dan dibangun ulang dengan menjalankan DAG.
 

@@ -10,6 +10,7 @@ services:
       BQ_LOCATION: ${BQ_LOCATION:-US}
       GOOGLE_APPLICATION_CREDENTIALS: /app/secrets/gcp-key.json
       DUCKDB_PATH: /app/data/warehouse.duckdb
+      RAW_DATA_DIR: /app/data/raw
       DBT_PROJECT_DIR: /app/dbt
       DBT_PROFILES_DIR: /app/dbt
       DBT_SEND_ANONYMOUS_USAGE_STATS: "false"

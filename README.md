@@ -2,7 +2,7 @@
 
 Pipeline data kecepatan internet Indonesia per kabupaten/kota, dari 301 juta baris data terbuka Speedtest by Ookla (Q1 2019 – Q3 2026).
 
-Status: **tahap 1 (ingestion)**. Desain lengkap ada di [docs/design.md](docs/design.md).
+Status: **tahap 2 (staging dan intermediate)**. Desain lengkap ada di [docs/design.md](docs/design.md).
 
 ## Setup
 
@@ -23,6 +23,15 @@ docker compose run --rm pipeline python -m ingestion.download_boundaries
 ```
 
 File yang sudah lolos verifikasi dan tidak berubah di sumbernya otomatis dilewati.
+
+## Transformasi
+
+```powershell
+docker compose run --rm pipeline dbt build --vars '{year: 2026, quarter: 3}'
+docker compose run --rm pipeline python scripts/preview_indonesia.py
+```
+
+Tanpa `--vars`, dbt memproses semua kuartal yang sudah diunduh.
 
 ## Sumber data dan lisensi
 

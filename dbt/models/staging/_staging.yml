@@ -1,0 +1,60 @@
+models:
+  - name: stg_ookla__performance
+    description: Hasil Speedtest per petak sekitar 600 x 600 meter, per kuartal, per jenis jaringan, seluruh dunia.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [quadkey, quarter_start, network_type]
+    columns:
+      - name: quadkey
+        description: Alamat petak peta, 16 digit.
+        data_tests: [not_null]
+      - name: quarter_start
+        description: Tanggal pertama kuartal.
+        data_tests: [not_null]
+      - name: network_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [mobile, fixed]
+      - name: avg_download_mbps
+        data_tests: [not_null, {at_least: {arguments: {min_value: 0}}}]
+      - name: avg_upload_mbps
+        data_tests: [not_null, {at_least: {arguments: {min_value: 0}}}]
+      - name: avg_latency_ms
+        data_tests: [not_null, {at_least: {arguments: {min_value: 0}}}]
+      - name: avg_latency_download_ms
+        description: Latency saat download. NULL di file 2019 dan Q3 2021, serta di sebagian petak lain.
+      - name: avg_latency_upload_ms
+        description: Latency saat upload. NULL di file 2019 dan Q3 2021, serta di sebagian petak lain.
+      - name: tests
+        description: Jumlah tes. Dipakai sebagai bobot rata-rata.
+        data_tests: [not_null, {at_least: {arguments: {min_value: 1}}}]
+      - name: devices
+        description: Jumlah perangkat unik di petak dan kuartal ini. Jangan dijumlah sebagai orang unik.
+        data_tests: [not_null, {at_least: {arguments: {min_value: 1}}}]
+
+  - name: stg_geoboundaries__regencies
+    description: Batas kabupaten/kota versi 2020, termasuk 5 area non-administratif (danau, waduk, hutan).
+    data_tests: [{row_count_equals: {arguments: {expected: 519}}}]
+    columns:
+      - name: region_id
+        data_tests: [not_null, unique]
+
+  - name: stg_geoboundaries__provinces
+    description: Batas 34 provinsi versi 2017.
+    data_tests: [{row_count_equals: {arguments: {expected: 34}}}]
+    columns:
+      - name: source_name
+        data_tests:
+          - unique
+          - relationships:
+              arguments:
+                to: ref('province_names')
+                field: source_name
+
+  - name: stg_natural_earth__countries
+    description: Batas negara dan wilayah dari Natural Earth 10m.
+    columns:
+      - name: country_code
+        data_tests: [not_null, unique]

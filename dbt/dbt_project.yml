@@ -9,3 +9,22 @@ test-paths: ["tests"]
 seed-paths: ["seeds"]
 target-path: "target"
 clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # "*" = semua kuartal yang sudah diunduh.
+  # Satu kuartal saja: --vars '{year: 2026, quarter: 3}'
+  year: "*"
+  quarter: "*"
+
+models:
+  internet_speed:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+
+seeds:
+  internet_speed:
+    +schema: seeds

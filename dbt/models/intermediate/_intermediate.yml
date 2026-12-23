@@ -1,0 +1,37 @@
+models:
+  - name: int_regions
+    description: 514 kabupaten/kota dengan provinsinya.
+    data_tests: [{row_count_equals: {arguments: {expected: 514}}}]
+    columns:
+      - name: region_id
+        data_tests: [not_null, unique]
+      - name: region_name
+        data_tests: [not_null, unique]
+      - name: province_name
+        data_tests: [not_null]
+
+  - name: int_country_grid
+    description: Batas negara yang dipotong per 1 x 1 derajat supaya join cepat.
+    columns:
+      - name: country_code
+        data_tests: [not_null]
+
+  - name: int_tile_locations
+    description: Negara dan kabupaten/kota untuk setiap petak yang pernah muncul.
+    columns:
+      - name: quadkey
+        data_tests: [not_null, unique]
+      - name: country_code
+        description: NULL kalau titik tengah petak jatuh di laut.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_natural_earth__countries')
+                field: country_code
+      - name: region_id
+        description: Hanya terisi untuk petak di Indonesia.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('int_regions')
+                field: region_id
