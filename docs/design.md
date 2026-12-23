@@ -18,7 +18,8 @@ Pertanyaan yang dijawab:
 |---|---|---|
 | Ookla Open Data (S3 publik, Parquet) | 62 file: 31 kuartal (Q1 2019 – Q3 2026) × mobile dan fixed | CC BY-NC-SA 4.0 |
 | geoBoundaries IDN ADM2 | 519 batas kabupaten/kota, versi 2020 | CC BY 3.0 IGO |
-| geoBoundaries ADM1 dan ADM0 | batas provinsi dan negara (lisensi dan isi dicek di tahap 1) | dicek di tahap 1 |
+| geoBoundaries IDN ADM1 | 34 batas provinsi, versi 2017 | ODbL 1.0 |
+| Natural Earth 10m | batas negara | public domain |
 
 Hasil pengukuran 23 Des 2026:
 

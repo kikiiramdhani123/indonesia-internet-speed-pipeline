@@ -1,0 +1,104 @@
+"""Fungsi bersama: unduh file dengan aman dan simpan catatannya."""
+
+import json
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import requests
+
+CHUNK_BYTES = 1024 * 1024
+MAX_ATTEMPTS = 5
+TIMEOUT_SECONDS = (15, 60)  # (menyambung, menunggu data)
+
+
+class SourceNotFound(Exception):
+    """File belum tersedia di sumber (HTTP 403/404)."""
+
+
+def remote_info(url: str) -> dict:
+    """Ambil ukuran dan ETag dari sumber tanpa mengunduh isinya."""
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        try:
+            response = requests.head(url, timeout=TIMEOUT_SECONDS, allow_redirects=True)
+            if response.status_code in (403, 404):
+                raise SourceNotFound(f"HTTP {response.status_code}: {url}")
+            response.raise_for_status()
+            size = response.headers.get("Content-Length")
+            return {"size": int(size) if size else None, "etag": response.headers.get("ETag")}
+        except requests.RequestException as error:
+            if attempt == MAX_ATTEMPTS:
+                raise
+            _wait(attempt, error)
+    raise AssertionError("tidak pernah sampai sini")
+
+
+def download(url: str, target: Path, info: dict) -> None:
+    """Unduh ke file .part dulu, lalu ganti nama kalau ukurannya sudah pas.
+
+    Kalau koneksi putus, percobaan berikutnya melanjutkan dari byte terakhir.
+    """
+    target.parent.mkdir(parents=True, exist_ok=True)
+    part = target.with_name(target.name + ".part")
+    part.unlink(missing_ok=True)
+
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        try:
+            _fetch(url, part, info)
+            break
+        except (requests.RequestException, IOError) as error:
+            if attempt == MAX_ATTEMPTS:
+                raise
+            _wait(attempt, error)
+    part.replace(target)
+
+
+def _fetch(url: str, part: Path, info: dict) -> None:
+    offset = part.stat().st_size if part.exists() else 0
+    headers = {"Accept-Encoding": "identity"}
+    if offset and info["etag"]:
+        headers |= {"Range": f"bytes={offset}-", "If-Range": info["etag"]}
+
+    with requests.get(url, headers=headers, stream=True, timeout=TIMEOUT_SECONDS) as response:
+        response.raise_for_status()
+        resumed = response.status_code == 206
+        with part.open("ab" if resumed else "wb") as file:
+            for chunk in response.iter_content(CHUNK_BYTES):
+                file.write(chunk)
+
+    size = part.stat().st_size
+    if info["size"] is not None and size != info["size"]:
+        if size > info["size"]:
+            part.unlink()
+        raise IOError(f"ukuran {size:,} byte, seharusnya {info['size']:,} byte")
+
+
+def _wait(attempt: int, error: Exception) -> None:
+    seconds = 2**attempt
+    print(f"  percobaan {attempt} gagal ({error}); coba lagi dalam {seconds} detik", flush=True)
+    time.sleep(seconds)
+
+
+def meta_path(target: Path) -> Path:
+    return target.with_name(target.name + ".meta.json")
+
+
+def is_current(target: Path, info: dict) -> bool:
+    """True kalau file lokal sudah lolos verifikasi dan sumbernya belum berubah."""
+    meta_file = meta_path(target)
+    if not target.is_file() or not meta_file.is_file():
+        return False
+    meta = json.loads(meta_file.read_text(encoding="utf-8"))
+    return meta["etag"] == info["etag"] and meta["size"] == target.stat().st_size
+
+
+def write_meta(target: Path, url: str, info: dict, **extra) -> dict:
+    meta = {
+        "url": url,
+        "size": target.stat().st_size,
+        "etag": info["etag"],
+        "downloaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        **extra,
+    }
+    meta_path(target).write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+    return meta
