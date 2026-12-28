@@ -7,7 +7,7 @@ internet_speed:
       path: "{{ env_var('DUCKDB_PATH') }}"
       extensions: [spatial]
       settings:
-        memory_limit: 5GB
+        memory_limit: "{{ env_var('DUCKDB_MEMORY_LIMIT', '5GB') }}"
         temp_directory: "{{ env_var('RAW_DATA_DIR') }}/../duckdb_tmp"
         preserve_insertion_order: false
       threads: 2

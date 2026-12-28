@@ -1,18 +1,116 @@
+x-pipeline-env: &pipeline-env
+  GCP_PROJECT_ID: ${GCP_PROJECT_ID:?Set GCP_PROJECT_ID in the .env file}
+  BQ_LOCATION: ${BQ_LOCATION:-US}
+  GOOGLE_APPLICATION_CREDENTIALS: /app/secrets/gcp-key.json
+  DUCKDB_PATH: /app/data/warehouse.duckdb
+  RAW_DATA_DIR: /app/data/raw
+  DBT_PROJECT_DIR: /app/dbt
+  DBT_PROFILES_DIR: /app/dbt
+  DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+
+x-airflow: &airflow
+  build:
+    context: .
+    dockerfile: docker/airflow.Dockerfile
+  image: internet-speed-airflow:dev
+  user: "${AIRFLOW_UID:-50000}:0"
+  environment: &airflow-env
+    <<: *pipeline-env
+    # Leaves room for Airflow itself on a 16 GB laptop
+    DUCKDB_MEMORY_LIMIT: 3GB
+    PYTHONDONTWRITEBYTECODE: "1"
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__DAGS_FOLDER: /app/dags
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__PARALLELISM: "4"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-api-server:8080/execution/
+    # No login page. Safe only because the port is published to this computer alone.
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+    AIRFLOW__API__WORKERS: "1"
+    AIRFLOW__API_AUTH__JWT_SECRET_CMD: cat /opt/airflow/shared/jwt_secret
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+  volumes:
+    - .:/app
+    - airflow-logs:/opt/airflow/logs
+    - airflow-shared:/opt/airflow/shared
+  restart: unless-stopped
+
 services:
+  # One-off commands: docker compose run --rm pipeline <command>
   pipeline:
+    profiles: ["cli"]
     build:
       context: .
       dockerfile: docker/Dockerfile
     image: internet-speed-pipeline:dev
     working_dir: /app
     environment:
-      GCP_PROJECT_ID: ${GCP_PROJECT_ID:?Isi GCP_PROJECT_ID di file .env}
-      BQ_LOCATION: ${BQ_LOCATION:-US}
-      GOOGLE_APPLICATION_CREDENTIALS: /app/secrets/gcp-key.json
-      DUCKDB_PATH: /app/data/warehouse.duckdb
-      RAW_DATA_DIR: /app/data/raw
-      DBT_PROJECT_DIR: /app/dbt
-      DBT_PROFILES_DIR: /app/dbt
-      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+      <<: *pipeline-env
     volumes:
       - .:/app
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # Runs at every start: file access, shared secret, database migration, DuckDB pool
+  airflow-init:
+    <<: *airflow
+    user: "0:0"
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        set -e
+        # The pipeline service writes as root, Airflow as a normal user. Both need these files.
+        chmod -R a+rwX /app/data /app/dbt
+        test -s /opt/airflow/shared/jwt_secret || python -c "import secrets; print(secrets.token_hex(32))" > /opt/airflow/shared/jwt_secret
+        chown -R ${AIRFLOW_UID:-50000}:0 /opt/airflow/shared /opt/airflow/logs
+        su airflow -s /bin/bash -c "airflow db migrate && airflow pools set duckdb 1 'DuckDB allows one writer at a time'"
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  airflow-api-server:
+    <<: *airflow
+    command: api-server
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 10s
+      retries: 30
+      start_period: 30s
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow
+    command: scheduler
+    depends_on:
+      airflow-api-server:
+        condition: service_healthy
+
+  airflow-dag-processor:
+    <<: *airflow
+    command: dag-processor
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+volumes:
+  airflow-postgres:
+  airflow-logs:
+  airflow-shared:

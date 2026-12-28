@@ -40,6 +40,7 @@ def verify(path: Path) -> dict:
         raise ValueError(f"kolom wajib tidak ada: {sorted(missing)}")
 
     with duckdb.connect() as connection:
+        connection.execute("SET memory_limit = '1GB'")
         rows, unique_tiles, tests = connection.execute(
             "SELECT COUNT(quadkey), COUNT(DISTINCT quadkey), SUM(tests)::BIGINT "
             "FROM read_parquet(?, hive_partitioning = false)",
@@ -51,6 +52,16 @@ def verify(path: Path) -> dict:
     if unique_tiles != rows:
         raise ValueError(f"ada {rows - unique_tiles:,} quadkey duplikat")
     return {"rows": rows, "tests": tests, "columns": columns}
+
+
+def is_published(network_type: str, year: int, quarter: int) -> bool:
+    try:
+        remote_info(f"{BASE_URL}/{relative_path(network_type, year, quarter)}")
+    except SourceNotFound:
+        print(f"BELUM  | {network_type:<6} {year} Q{quarter} | belum terbit")
+        return False
+    print(f"TERBIT | {network_type:<6} {year} Q{quarter}")
+    return True
 
 
 def ingest(network_type: str, year: int, quarter: int) -> None:
@@ -76,10 +87,15 @@ def main() -> int:
     parser.add_argument("--year", type=int, required=True)
     parser.add_argument("--quarter", type=int, required=True, choices=(1, 2, 3, 4))
     parser.add_argument("--type", choices=NETWORK_TYPES, help="kosongkan untuk mobile dan fixed")
+    parser.add_argument("--check", action="store_true", help="hanya cek apakah data sudah terbit")
     args = parser.parse_args()
+    network_types = [args.type] if args.type else NETWORK_TYPES
+
+    if args.check:
+        return int(not all(is_published(name, args.year, args.quarter) for name in network_types))
 
     failed = False
-    for network_type in [args.type] if args.type else NETWORK_TYPES:
+    for network_type in network_types:
         try:
             ingest(network_type, args.year, args.quarter)
         except SourceNotFound as error:

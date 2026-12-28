@@ -74,6 +74,10 @@ Aturan metrik: rata-rata kecepatan selalu ditimbang dengan `tests`. Hasilnya buk
 | Strategi incremental `replace_slice` buatan sendiri | `delete+insert` bawaan mencocokkan setiap baris lama dengan setiap baris baru. Run ulang satu kuartal macet lebih dari 8 menit (dihentikan); sekarang satu `dbt build` 28 detik. |
 | Petak tanpa negara masuk ke baris `UNK` | Total tes di fact table tetap sama persis dengan sumbernya. |
 | Wilayah dengan kurang dari 100 tes ditandai `is_low_sample` | Rata-ratanya kurang bisa diandalkan, dan tidak dipakai sebagai pembanding tahunan. Angka 100 adalah asumsi. |
+| Satu task `dbt_build` per run, bukan satu task per layer | View staging menunjuk ke satu kuartal. Kalau layer dipisah, dua run bisa saling menimpa view di tengah jalan. |
+| Pool Airflow `duckdb` berisi 1 slot | DuckDB hanya mengizinkan satu proses menulis. Download tetap boleh paralel. |
+| dbt di virtual environment sendiri di image Airflow | Airflow dan dbt butuh versi paket yang berbeda. |
+| `catchup=False`, histori lewat Backfill | Mengaktifkan DAG tidak langsung mengunduh 15 GB. |
 | Lokasi BigQuery `US` | Lokasi dataset tidak bisa diubah setelah dibuat; dipilih satu untuk semuanya. |
 | dbt Core 1.11.17, bukan 1.12 atau 2.0 | Versi 1.12 mengunduh file dari GitHub Releases waktu di-install, dan koneksi itu diputus di laptop pengembangan. Critical support 1.11 berakhir 18 Des 2026, jadi naik versi kalau akses GitHub Releases sudah tersedia. |
 
@@ -81,6 +85,7 @@ Aturan metrik: rata-rata kecepatan selalu ditimbang dengan `tests`. Hasilnya buk
 
 - Batas wilayah versi 2020, jadi provinsi hasil pemekaran Papua 2022 belum ada.
 - Sekitar 1,9% tes dunia tidak punya negara karena titik tengah petaknya jatuh di laut.
+- Tren fixed Indonesia sebelum Q1 2022 tidak bisa dibandingkan langsung dengan sesudahnya: cakupan petak di data Ookla melonjak sekitar 4 kali lipat (sudah dicek di file mentah). Tren mobile tidak terkena.
 - Satu baris adalah rata-rata tes di satu petak sekitar 600 × 600 meter; data operator tidak tersedia.
 - Tabel BigQuery kedaluwarsa setelah 60 hari dan dibangun ulang dengan menjalankan DAG.
 
