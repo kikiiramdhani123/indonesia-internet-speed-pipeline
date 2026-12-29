@@ -1,3 +1,5 @@
+{{ config(enabled=target.type == 'duckdb') }}
+
 -- Total tes Indonesia di fact table harus sama persis dengan data sumbernya.
 with source_totals as (
     select

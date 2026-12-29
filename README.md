@@ -2,7 +2,7 @@
 
 A batch data pipeline that turns 301 million rows of open Speedtest by Ookla data (Q1 2019 – Q3 2026) into a star schema of internet speed for all 514 Indonesian regencies and cities.
 
-**Status:** stage 4 of 7 (orchestration with Airflow). Next: publish the star schema to BigQuery.
+**Status:** stage 5 of 7 (BigQuery). Next: the dashboard.
 
 ## How it works
 
@@ -14,6 +14,9 @@ Raw Parquet files, checked against their own metadata
         │  dbt + DuckDB: unify schemas, spatial join, tests
         ▼
 Star schema: 2 fact tables, 4 dimensions, 1 reporting table
+        │  load jobs, one table per quarter and network type
+        ▼
+BigQuery: the same dbt marts, checked against DuckDB
 ```
 
 Design decisions and their reasons are in [docs/design.md](docs/design.md) (in Indonesian for now).
@@ -42,6 +45,20 @@ You need Docker with at least 7 GB of memory, and about 40 GB of free disk space
 Stop Airflow with `docker compose down`. The data and run history are kept.
 
 The Airflow UI has no login page. This is safe only because its port is open to your own computer and nothing else.
+
+## Publish to BigQuery
+
+You need a free BigQuery sandbox project and a service account with the roles BigQuery Job User and BigQuery Data Editor. Put its key in `secrets/gcp-key.json`.
+
+1. Check the plan first. This loads nothing:
+
+   ```powershell
+   docker compose run --rm pipeline python -m ingestion.publish_bigquery --dry-run
+   ```
+
+2. In Airflow, turn on the `publish_to_bigquery` DAG and choose **Trigger**.
+
+The sandbox has 10 GiB of storage for the lifetime of a project, and a full load uses about 0.65 GiB. Tables that did not change are skipped. Tables expire after 60 days, so trigger the DAG again to rebuild them.
 
 ## Run a single step without Airflow
 

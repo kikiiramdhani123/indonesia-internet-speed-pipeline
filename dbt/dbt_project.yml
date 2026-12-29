@@ -20,16 +20,24 @@ vars:
 
 models:
   internet_speed:
+    # Heavy processing runs in DuckDB. BigQuery receives the result and builds the same marts.
     staging:
+      +enabled: "{{ target.type == 'duckdb' }}"
       +schema: staging
       +materialized: view
     intermediate:
+      +enabled: "{{ target.type == 'duckdb' }}"
       +schema: intermediate
       +materialized: table
+    bigquery:
+      +enabled: "{{ target.type == 'bigquery' }}"
+      +schema: intermediate
+      +materialized: view
     marts:
       +schema: marts
       +materialized: table
 
 seeds:
   internet_speed:
+    +enabled: "{{ target.type == 'duckdb' }}"
     +schema: seeds

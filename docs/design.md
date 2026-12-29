@@ -78,6 +78,10 @@ Aturan metrik: rata-rata kecepatan selalu ditimbang dengan `tests`. Hasilnya buk
 | Pool Airflow `duckdb` berisi 1 slot | DuckDB hanya mengizinkan satu proses menulis. Download tetap boleh paralel. |
 | dbt di virtual environment sendiri di image Airflow | Airflow dan dbt butuh versi paket yang berbeda. |
 | `catchup=False`, histori lewat Backfill | Mengaktifkan DAG tidak langsung mengunduh 15 GB. |
+| Model marts yang sama dipakai di DuckDB dan BigQuery | Target BigQuery hanya mengganti layer `int_*` dengan view ke tabel hasil load. |
+| `fct_network_performance` berupa view di BigQuery | 9 juta baris cukup disimpan sekali, supaya hemat kuota 10 GiB. |
+| Load dilewati kalau isi tabel tidak berubah | Sidik jari isi tabel disimpan sebagai label BigQuery. |
+| DAG `publish_to_bigquery` dijalankan manual | Setiap load penuh memakan sekitar 0,65 GiB dari kuota seumur hidup. |
 | Lokasi BigQuery `US` | Lokasi dataset tidak bisa diubah setelah dibuat; dipilih satu untuk semuanya. |
 | dbt Core 1.11.17, bukan 1.12 atau 2.0 | Versi 1.12 mengunduh file dari GitHub Releases waktu di-install, dan koneksi itu diputus di laptop pengembangan. Critical support 1.11 berakhir 18 Des 2026, jadi naik versi kalau akses GitHub Releases sudah tersedia. |
 

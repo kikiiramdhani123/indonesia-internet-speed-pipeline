@@ -1,3 +1,5 @@
+{{ config(enabled=target.type == 'duckdb') }}
+
 -- Total tes per kuartal di fact negara harus sama persis dengan data sumbernya.
 with source_totals as (
     select

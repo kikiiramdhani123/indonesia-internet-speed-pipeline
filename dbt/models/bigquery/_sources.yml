@@ -1,0 +1,12 @@
+sources:
+  - name: internet_speed_raw
+    description: Processed data loaded from DuckDB by ingestion/publish_bigquery.py.
+    database: "{{ env_var('GCP_PROJECT_ID') }}"
+    schema: internet_speed_raw
+    tables:
+      - name: indonesia_performance
+        description: One table per quarter and network type, read together with a wildcard.
+        identifier: "indonesia_performance_*"
+      - name: country_performance
+      - name: regions
+      - name: countries

@@ -1,3 +1,5 @@
+{{ config(enabled=target.type == 'duckdb') }}
+
 -- Jumlah baris di staging harus sama dengan metadata file Parquet mentahnya.
 with files as (
     select sum(num_rows) as expected_rows
