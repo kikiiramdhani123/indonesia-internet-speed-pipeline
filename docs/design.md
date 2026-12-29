@@ -57,6 +57,7 @@ Data Studio
 | `dim_quarter` | satu kuartal | tahun, kuartal, tanggal mulai |
 | `dim_network_type` | mobile atau fixed | nama |
 | `rpt_region_quarter` | satu kabupaten/kota × kuartal × jenis jaringan | tabel siap pakai untuk dashboard, termasuk pertumbuhan tahunan |
+| `rpt_country_quarter` | satu negara × kuartal × jenis jaringan | tabel siap pakai untuk dashboard, tanpa baris `UNK` |
 
 Aturan metrik: rata-rata kecepatan selalu ditimbang dengan `tests`. Hasilnya bukan median resmi Ookla, dan jumlah `devices` tidak boleh dijumlah lintas petak atau kuartal sebagai jumlah orang unik.
 
@@ -82,6 +83,7 @@ Aturan metrik: rata-rata kecepatan selalu ditimbang dengan `tests`. Hasilnya buk
 | `fct_network_performance` berupa view di BigQuery | 9 juta baris cukup disimpan sekali, supaya hemat kuota 10 GiB. |
 | Load dilewati kalau isi tabel tidak berubah | Sidik jari isi tabel disimpan sebagai label BigQuery. |
 | DAG `publish_to_bigquery` dijalankan manual | Setiap load penuh memakan sekitar 0,65 GiB dari kuota seumur hidup. |
+| Penanda `is_latest_quarter` dan `is_trend_comparable` dihitung di dbt | Filter dashboard ikut kuartal terbaru tanpa diubah manual, dan tren fixed otomatis mulai dari Q1 2022. |
 | Lokasi BigQuery `US` | Lokasi dataset tidak bisa diubah setelah dibuat; dipilih satu untuk semuanya. |
 | dbt Core 1.11.17, bukan 1.12 atau 2.0 | Versi 1.12 mengunduh file dari GitHub Releases waktu di-install, dan koneksi itu diputus di laptop pengembangan. Critical support 1.11 berakhir 18 Des 2026, jadi naik versi kalau akses GitHub Releases sudah tersedia. |
 

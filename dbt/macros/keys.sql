@@ -11,3 +11,9 @@
 {% macro weighted_avg(column, weight='tests') -%}
     sum({{ column }} * {{ weight }}) / sum({{ weight }})
 {%- endmacro %}
+
+{# Teks "latitude,longitude" yang dibaca Data Studio sebagai titik di peta #}
+{% macro coordinates(latitude, longitude) -%}
+    {%- set to_text = 'format' if target.type == 'bigquery' else 'printf' -%}
+    {{ to_text }}('%.5f,%.5f', {{ latitude }}, {{ longitude }})
+{%- endmacro %}

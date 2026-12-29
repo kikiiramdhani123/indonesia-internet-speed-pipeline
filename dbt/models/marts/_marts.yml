@@ -154,3 +154,28 @@ models:
         description: True kalau tesnya terlalu sedikit untuk diandalkan.
         data_tests:
           - not_null
+      - name: coordinates
+        description: Latitude dan longitude dalam satu teks, untuk peta.
+        data_tests:
+          - not_null
+      - name: is_latest_quarter
+        data_tests:
+          - not_null
+      - name: is_trend_comparable
+        description: False untuk kuartal fixed sebelum Q1 2022, waktu cakupan petaknya masih jauh lebih sedikit.
+        data_tests:
+          - not_null
+
+  - name: rpt_country_quarter
+    description: Tabel dashboard per negara. Rata-rata ditimbang jumlah tes.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [country_name, quarter_start, network_type]
+    columns:
+      - name: avg_download_mbps
+        data_tests:
+          - not_null
+      - name: is_latest_quarter
+        data_tests:
+          - not_null

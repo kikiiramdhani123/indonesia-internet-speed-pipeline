@@ -2,7 +2,15 @@
 
 A batch data pipeline that turns 301 million rows of open Speedtest by Ookla data (Q1 2019 – Q3 2026) into a star schema of internet speed for all 514 Indonesian regencies and cities.
 
-**Status:** stage 5 of 7 (BigQuery). Next: the dashboard.
+**Status:** stage 6 of 7 (dashboard in Data Studio). Next: CI and the final README.
+
+## Dashboard
+
+[Open the live dashboard in Data Studio](https://datastudio.google.com/reporting/a67bdbd6-e508-474e-879c-4d1ebc6e41cf)
+
+![Dashboard with download speed by quarter, a map of regencies and cities, the slowest areas, and a comparison with ASEAN countries](docs/dashboard/dashboard.png)
+
+The line chart covers every quarter since 2019. The other charts show the latest quarter only. The live version reads BigQuery sandbox tables, which expire after 60 days, so there is also a [PDF copy](docs/dashboard/dashboard.pdf) from 29 December 2026.
 
 ## How it works
 
@@ -13,10 +21,13 @@ Ookla open data (S3, Parquet) + administrative boundaries
 Raw Parquet files, checked against their own metadata
         │  dbt + DuckDB: unify schemas, spatial join, tests
         ▼
-Star schema: 2 fact tables, 4 dimensions, 1 reporting table
+Star schema: 2 fact tables, 4 dimensions, 2 reporting tables
         │  load jobs, one table per quarter and network type
         ▼
 BigQuery: the same dbt marts, checked against DuckDB
+        │
+        ▼
+Data Studio dashboard, reading the 2 reporting tables
 ```
 
 Design decisions and their reasons are in [docs/design.md](docs/design.md) (in Indonesian for now).

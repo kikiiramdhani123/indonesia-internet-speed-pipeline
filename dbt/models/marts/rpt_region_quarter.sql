@@ -41,6 +41,7 @@ select
     regions.region_type,
     regions.longitude,
     regions.latitude,
+    {{ coordinates('regions.latitude', 'regions.longitude') }} as coordinates,
     compared.avg_download_mbps,
     compared.avg_upload_mbps,
     compared.avg_latency_ms,
@@ -48,7 +49,12 @@ select
     compared.avg_download_mbps / compared.avg_download_mbps_last_year - 1 as download_growth_yoy,
     compared.tests,
     compared.tiles,
-    compared.tests < {{ var('min_reliable_tests') }} as is_low_sample
+    compared.tests < {{ var('min_reliable_tests') }} as is_low_sample,
+    quarters.quarter_start = max(quarters.quarter_start) over () as is_latest_quarter,
+    -- Cakupan petak fixed di data Ookla melonjak sekitar 4 kali lipat di Q1 2022,
+    -- jadi kuartal fixed sebelum itu tidak bisa dibandingkan dengan sesudahnya.
+    network_types.network_type = 'mobile'
+        or quarters.quarter_start >= date '2022-01-01' as is_trend_comparable
 from compared
 inner join {{ ref('dim_region') }} as regions
     on compared.region_key = regions.region_key

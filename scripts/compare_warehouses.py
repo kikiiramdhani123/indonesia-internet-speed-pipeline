@@ -27,6 +27,7 @@ SMALL_TABLES = {
     "dim_network_type": "network_type_key",
     "fct_country_quarter": "country_code, quarter_key, network_type_key",
     "rpt_region_quarter": "region_name, quarter_start, network_type",
+    "rpt_country_quarter": "country_name, quarter_start, network_type",
 }
 
 
