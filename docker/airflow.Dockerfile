@@ -5,8 +5,7 @@ USER root
 RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 USER airflow
 
-# dbt and Airflow need different versions of the same packages,
-# so the pipeline gets its own virtual environment.
+# dbt and Airflow need different versions of the same packages
 COPY docker/requirements.txt /tmp/requirements.txt
 RUN python -m venv /opt/airflow/pipeline-venv \
     && /opt/airflow/pipeline-venv/bin/pip install --no-cache-dir -r /tmp/requirements.txt \

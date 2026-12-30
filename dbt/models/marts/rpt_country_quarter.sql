@@ -1,5 +1,3 @@
--- Dashboard table: one country x quarter x network type.
-
 select
     quarters.quarter_start,
     quarters.quarter_name,

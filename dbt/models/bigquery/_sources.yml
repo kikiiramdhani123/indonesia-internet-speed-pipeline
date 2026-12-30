@@ -1,6 +1,6 @@
 sources:
   - name: internet_speed_raw
-    description: Processed data loaded from DuckDB by ingestion/publish_bigquery.py.
+    description: Processed data loaded from DuckDB by ingestion/publish_bigquery.py. The models in this folder replace the DuckDB models with the same names.
     database: "{{ env_var('GCP_PROJECT_ID') }}"
     schema: internet_speed_raw
     tables:

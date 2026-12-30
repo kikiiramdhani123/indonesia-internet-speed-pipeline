@@ -1,4 +1,3 @@
--- One row = one regency or city (514), with its province.
 
 with regencies as (
 
@@ -48,10 +47,8 @@ named as (
 )
 
 select
-    -- Short numeric key for the fact table
     row_number() over (order by province_name, region_name)::int as region_key,
     *,
-    -- A point that is always inside the region, for the dashboard map
     st_x(st_pointonsurface(geom)) as longitude,
     st_y(st_pointonsurface(geom)) as latitude
 from named

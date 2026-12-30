@@ -1,4 +1,3 @@
-# No secrets in this file; everything is read from environment variables
 internet_speed:
   target: local
   outputs:
@@ -19,5 +18,4 @@ internet_speed:
       dataset: internet_speed
       location: "{{ env_var('BQ_LOCATION', 'US') }}"
       threads: 4
-      # Reject any query that reads more than 10 GB, to protect the 1 TiB monthly quota
       maximum_bytes_billed: 10000000000

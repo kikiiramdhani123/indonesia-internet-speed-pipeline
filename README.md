@@ -48,9 +48,31 @@ The other decisions and their reasons are in [docs/design.md](docs/design.md).
 
 ## Tests
 
-On every push, GitHub Actions downloads one real quarter (10.1 million rows), builds all models, and runs the dbt tests. One of them checks that no row is lost between the raw files and staging. Others check that the number of tests in the fact tables equals the source. A second job starts Airflow and checks that both DAGs load.
+On every push, GitHub Actions runs the unit tests, downloads one real quarter (10.1 million rows), builds all models, and runs the dbt tests. One of them checks that no row is lost between the raw files and staging. Others check that the number of tests in the fact tables equals the source. Another job starts Airflow and checks that both DAGs load.
 
 After publishing to BigQuery, `scripts/compare_warehouses.py` compares every mart with DuckDB and fails if anything differs.
+
+## Security
+
+- Keys and passwords are read from `.env` and `secrets/`, which Git and Docker both ignore.
+- Values go into SQL as parameters, not as text. Only table names from a fixed list in the code are written into a query.
+- Files are downloaded over HTTPS from three known hosts, and their size and contents are checked before use.
+- The pipeline and Airflow run as a normal user. Only the short setup step that prepares the folders runs as root.
+- CI has read-only access to the repository, uses no secrets, and checks the code (Ruff security rules) and the dependencies (pip-audit).
+
+This setup is meant for one person on one computer. The Airflow UI has no login page, so its port is only open to your own machine. On a server it would need user accounts, HTTPS, and a secret manager instead of a key file.
+
+## Project structure
+
+```
+dags/           Airflow DAGs
+ingestion/      Python: download the raw files, load the results into BigQuery
+dbt/            models, tests, and macros
+scripts/        checks and a quick look at the results
+tests/          unit tests for the Python code
+docker/         images for the pipeline and for Airflow
+docs/           design decisions and the dashboard copy
+```
 
 ## Run it
 
@@ -67,17 +89,15 @@ docker compose run --rm pipeline dbt build --vars '{year: 2026, quarter: 3}'
 docker compose run --rm pipeline python scripts/preview_marts.py
 ```
 
-On macOS or Linux, use `cp` instead of `Copy-Item`.
+On macOS or Linux, use `cp` instead of `Copy-Item`. On Linux, also set `AIRFLOW_UID` in `.env` to the output of `id -u`.
 
 **The full history, with Airflow:**
 
-1. Copy `.env.example` to `.env`, then run `docker compose build` and `docker compose up -d`.
+1. Copy `.env.example` to `.env` and change `POSTGRES_PASSWORD`. Then run `docker compose build` and `docker compose up -d`.
 2. Open http://localhost:8080 and turn on the `internet_speed_quarterly` DAG. The latest quarter runs automatically.
 3. Choose **Trigger → Backfill** with the dates 2019/01/01 to 2026/07/01.
 
 Stop Airflow with `docker compose down`. The data and run history are kept. DuckDB allows one writer at a time, so do not run dbt by hand while an Airflow run is active.
-
-The Airflow UI has no login page. This is safe only because its port is open to your own computer and nothing else.
 
 ## Publish to BigQuery
 

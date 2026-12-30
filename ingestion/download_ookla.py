@@ -16,9 +16,15 @@ BASE_URL = "https://ookla-open-data.s3.amazonaws.com/parquet/performance"
 RAW_DIR = Path(__file__).resolve().parents[1] / "data" / "raw" / "ookla"
 NETWORK_TYPES = ("mobile", "fixed")
 
-# Columns that exist in EVERY quarter. Other columns come and go (schema drift).
+# Other columns are missing in some quarters
 REQUIRED_COLUMNS = {
-    "quadkey", "tile", "avg_d_kbps", "avg_u_kbps", "avg_lat_ms", "tests", "devices",
+    "quadkey",
+    "tile",
+    "avg_d_kbps",
+    "avg_u_kbps",
+    "avg_lat_ms",
+    "tests",
+    "devices",
 }
 
 

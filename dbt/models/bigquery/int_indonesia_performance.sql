@@ -1,5 +1,4 @@
--- BigQuery version of the DuckDB model with the same name.
--- The quarter and network type are read from the table name, for example 20263_mobile.
+-- _table_suffix looks like 20263_mobile
 
 select
     quadkey,

@@ -4,7 +4,6 @@
     unique_key=['quarter_start', 'network_type']
 ) }}
 
--- One row = one country x quarter x network type.
 -- Tiles whose center is in the sea go to 'UNK', so no tests are lost.
 
 select

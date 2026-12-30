@@ -9,4 +9,4 @@ from {{ ref('stg_natural_earth__countries') }}
 
 union all
 
-select 'UNK', 'Tidak diketahui (titik tengah petak di laut)', 'Tidak diketahui', false
+select 'UNK', 'Unknown (tile center is in the sea)', 'Unknown', false

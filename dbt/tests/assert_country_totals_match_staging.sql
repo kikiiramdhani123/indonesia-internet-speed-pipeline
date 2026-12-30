@@ -1,6 +1,5 @@
 {{ config(enabled=target.type == 'duckdb') }}
 
--- Tests per quarter in the country fact table must equal the source data exactly.
 with source_totals as (
     select
         cast({{ quarter_key('quarter_start') }} as int) as quarter_key,

@@ -1,5 +1,3 @@
--- Grain: one country x quarter x network type.
-
 select
     country_code,
     cast({{ quarter_key('quarter_start') }} as int) as quarter_key,

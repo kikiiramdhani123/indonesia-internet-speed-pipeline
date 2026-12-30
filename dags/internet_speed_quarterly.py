@@ -22,9 +22,7 @@ with DAG(
     dag_id="internet_speed_quarterly",
     description="Ookla Speedtest open data to a star schema, one quarter per run",
     start_date=pendulum.datetime(2019, 1, 1, tz="UTC"),
-    # Runs on 1 Jan, 1 Apr, 1 Jul, and 1 Oct for the quarter that just ended
     schedule=CronDataIntervalTimetable("0 0 1 */3 *", timezone="UTC"),
-    # Only the latest quarter runs automatically; older ones are started with a backfill
     catchup=False,
     max_active_runs=2,
     max_active_tasks=3,
@@ -36,7 +34,7 @@ with DAG(
     tags=["ookla", "dbt", "duckdb"],
     doc_md=__doc__,
 ) as dag:
-    # Ookla publishes a quarter several weeks after it ends, so check once a day
+    # Ookla publishes a quarter several weeks after it ends
     wait_for_ookla = BashSensor(
         task_id="wait_for_ookla",
         bash_command=f"cd /app && {OOKLA} --check",
@@ -62,8 +60,7 @@ with DAG(
         execution_timeout=timedelta(minutes=30),
     )
 
-    # A single task on purpose. The staging view points at one quarter, so splitting
-    # the layers would let two runs overwrite each other's view halfway through.
+    # One task on purpose: the staging view points at one quarter, and parallel runs would overwrite it
     dbt_build = BashOperator(
         task_id="dbt_build",
         bash_command=f"{DBT} --no-use-colors build --vars '{{year: {YEAR}, quarter: {QUARTER}}}'",

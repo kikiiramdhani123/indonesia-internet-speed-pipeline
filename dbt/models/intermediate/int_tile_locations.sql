@@ -1,7 +1,6 @@
 {{ config(materialized='incremental', incremental_strategy='append') }}
 
--- One row = one tile, with its country and its regency or city.
--- Tile locations do not change, so later runs only process new tiles.
+-- Tiles never move, so later runs only add new ones
 
 with new_tiles as (
 
@@ -25,7 +24,7 @@ points as (
 
 in_region as (
 
-    -- min() keeps the result stable when a point is exactly on a border
+    -- min() because a point on a border matches two regions
     select points.quadkey, min(regions.region_id) as region_id
     from points
     inner join {{ ref('int_regions') }} as regions

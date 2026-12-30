@@ -4,9 +4,6 @@
     unique_key=['quarter_start', 'network_type']
 ) }}
 
--- One row = one tile in Indonesia x quarter x network type.
--- Rerunning a quarter deletes and refills only that quarter.
-
 select
     performance.quadkey,
     performance.quarter_start,

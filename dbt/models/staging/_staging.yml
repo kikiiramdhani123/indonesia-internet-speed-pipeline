@@ -8,42 +8,72 @@ models:
     columns:
       - name: quadkey
         description: Map tile address, 16 digits.
-        data_tests: [not_null]
+        data_tests:
+          - not_null
       - name: quarter_start
         description: First day of the quarter.
-        data_tests: [not_null]
+        data_tests:
+          - not_null
       - name: network_type
         data_tests:
           - accepted_values:
               arguments:
                 values: [mobile, fixed]
       - name: avg_download_mbps
-        data_tests: [not_null, {at_least: {arguments: {min_value: 0}}}]
+        data_tests:
+          - not_null
+          - at_least:
+              arguments:
+                min_value: 0
       - name: avg_upload_mbps
-        data_tests: [not_null, {at_least: {arguments: {min_value: 0}}}]
+        data_tests:
+          - not_null
+          - at_least:
+              arguments:
+                min_value: 0
       - name: avg_latency_ms
-        data_tests: [not_null, {at_least: {arguments: {min_value: 0}}}]
+        data_tests:
+          - not_null
+          - at_least:
+              arguments:
+                min_value: 0
       - name: avg_latency_download_ms
         description: Latency during download. NULL in the 2019 and Q3 2021 files, and for some other tiles.
       - name: avg_latency_upload_ms
         description: Latency during upload. NULL in the 2019 and Q3 2021 files, and for some other tiles.
       - name: tests
         description: Number of tests. Used as the weight for averages.
-        data_tests: [not_null, {at_least: {arguments: {min_value: 1}}}]
+        data_tests:
+          - not_null
+          - at_least:
+              arguments:
+                min_value: 1
       - name: devices
         description: Unique devices in this tile and quarter. Do not sum them as unique people.
-        data_tests: [not_null, {at_least: {arguments: {min_value: 1}}}]
+        data_tests:
+          - not_null
+          - at_least:
+              arguments:
+                min_value: 1
 
   - name: stg_geoboundaries__regencies
     description: Regency and city boundaries, 2020 version, including 5 other areas (lakes, a reservoir, a forest).
-    data_tests: [{row_count_equals: {arguments: {expected: 519}}}]
+    data_tests:
+      - row_count_equals:
+          arguments:
+            expected: 519
     columns:
       - name: region_id
-        data_tests: [not_null, unique]
+        data_tests:
+          - not_null
+          - unique
 
   - name: stg_geoboundaries__provinces
     description: Boundaries of 34 provinces, 2017 version.
-    data_tests: [{row_count_equals: {arguments: {expected: 34}}}]
+    data_tests:
+      - row_count_equals:
+          arguments:
+            expected: 34
     columns:
       - name: source_name
         data_tests:
@@ -57,4 +87,6 @@ models:
     description: Country and territory boundaries from Natural Earth 10m.
     columns:
       - name: country_code
-        data_tests: [not_null, unique]
+        data_tests:
+          - not_null
+          - unique

@@ -1,6 +1,7 @@
-# dbt-core 1.12 and later download a file from GitHub Releases during installation.
-# Version 1.11 comes from PyPI only, so it also builds on networks that restrict GitHub.
 dbt-core==1.11.17
 dbt-bigquery==1.11.3
 dbt-duckdb==1.11.1
 duckdb==1.5.5
+google-cloud-bigquery==3.47.2
+pyarrow==27.0.0
+requests==2.34.2

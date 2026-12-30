@@ -9,8 +9,11 @@ seeds:
               arguments:
                 to: ref('stg_geoboundaries__regencies')
                 field: source_name
+
   - name: province_names
     description: Province names in Indonesian.
     columns:
       - name: source_name
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique
+          - not_null

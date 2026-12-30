@@ -11,16 +11,13 @@ target-path: "target"
 clean-targets: ["target", "dbt_packages"]
 
 vars:
-  # "*" = every downloaded quarter.
-  # One quarter only: --vars '{year: 2026, quarter: 3}'
+  # "*" reads every downloaded quarter
   year: "*"
   quarter: "*"
-  # Averages based on fewer tests than this are flagged as unreliable
   min_reliable_tests: 100
 
 models:
   internet_speed:
-    # Heavy processing runs in DuckDB. BigQuery receives the result and builds the same marts.
     staging:
       +enabled: "{{ target.type == 'duckdb' }}"
       +schema: staging

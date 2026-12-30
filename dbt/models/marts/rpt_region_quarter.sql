@@ -1,5 +1,3 @@
--- Dashboard table: one regency or city x quarter x network type.
-
 with aggregated as (
 
     select
@@ -18,8 +16,7 @@ with aggregated as (
 
 compared as (
 
-    -- Compared with the same quarter last year (key minus 10).
-    -- The comparison is left empty when last year has too few tests.
+    -- quarter_key - 10 is the same quarter last year (20263 -> 20253)
     select
         current_quarter.*,
         last_year.avg_download_mbps as avg_download_mbps_last_year
@@ -51,8 +48,7 @@ select
     compared.tiles,
     compared.tests < {{ var('min_reliable_tests') }} as is_low_sample,
     quarters.quarter_start = max(quarters.quarter_start) over () as is_latest_quarter,
-    -- In Q1 2022 the fixed data started to cover about four times more tiles in Indonesia,
-    -- so earlier fixed quarters cannot be compared with later ones.
+    -- Fixed data covers about four times more tiles from Q1 2022
     network_types.network_type = 'mobile'
         or quarters.quarter_start >= date '2022-01-01' as is_trend_comparable
 from compared

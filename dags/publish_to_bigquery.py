@@ -27,7 +27,6 @@ with DAG(
     tags=["dbt", "bigquery"],
     doc_md=__doc__,
 ) as dag:
-    # The pool keeps these tasks away from a dbt run that is writing to DuckDB
     load_to_bigquery = BashOperator(
         task_id="load_to_bigquery",
         bash_command=f"{VENV}/python -m ingestion.publish_bigquery",

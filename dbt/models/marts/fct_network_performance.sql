@@ -1,8 +1,5 @@
--- In BigQuery this is a view, so the 9 million rows are stored only once.
--- The sandbox storage quota is 10 GiB for the lifetime of the project.
+-- A view in BigQuery, to store the 9 million rows only once
 {{ config(materialized='view' if target.type == 'bigquery' else 'table') }}
-
--- Grain: one tile in Indonesia x quarter x network type.
 
 select
     quadkey,

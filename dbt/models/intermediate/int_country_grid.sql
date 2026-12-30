@@ -1,5 +1,4 @@
--- One row = the piece of one country inside one 1 x 1 degree cell.
--- Cut in two steps (10 degrees, then 1 degree) because that is faster.
+-- Cutting in two steps is much faster than going to 1 degree directly
 
 with coarse as (
     {{ clip_to_grid(ref('stg_natural_earth__countries'), 10) }}

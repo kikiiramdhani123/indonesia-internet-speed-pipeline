@@ -16,8 +16,7 @@ RAW_DIR = Path(__file__).resolve().parents[1] / "data" / "raw" / "boundaries"
 GEOBOUNDARIES_API = "https://www.geoboundaries.org/api/current/gbOpen/IDN"
 NATURAL_EARTH_URL = "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip"
 
-# Expected number of areas (provinces from 2017, regencies and cities from 2020)
-INDONESIA_LEVELS = {"ADM1": 34, "ADM2": 519}
+EXPECTED_AREAS = {"ADM1": 34, "ADM2": 519}
 
 
 def ingest_indonesia(level: str, expected: int) -> None:
@@ -37,8 +36,15 @@ def ingest_indonesia(level: str, expected: int) -> None:
     names = {feature["properties"]["shapeName"] for feature in features}
     if len(features) != expected or len(names) != expected:
         raise ValueError(f"{len(features)} areas, {len(names)} unique names; expected {expected}")
-    write_meta(target, url, info, regions=len(features), license=source["boundaryLicense"],
-               source=source["boundarySource"], year=source["boundaryYearRepresented"])
+    write_meta(
+        target,
+        url,
+        info,
+        regions=len(features),
+        license=source["boundaryLicense"],
+        source=source["boundarySource"],
+        year=source["boundaryYearRepresented"],
+    )
     print(f"OK     | Indonesia {level} | {len(features)} areas")
 
 
@@ -59,8 +65,7 @@ def ingest_countries() -> None:
 
 
 def main() -> int:
-    jobs = [(f"Indonesia {level}", ingest_indonesia, (level, expected))
-            for level, expected in INDONESIA_LEVELS.items()]
+    jobs = [(f"Indonesia {level}", ingest_indonesia, (level, expected)) for level, expected in EXPECTED_AREAS.items()]
     jobs.append(("Countries", ingest_countries, ()))
 
     failed = False

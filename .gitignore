@@ -1,22 +1,18 @@
-# Secrets: these must stay out of Git
 .env
 secrets/*
 !secrets/.gitkeep
 
-# Data and build output
 data/*
 !data/.gitkeep
 dbt/target/
 dbt/logs/
-dbt/dbt_packages/
 dbt/.user.yml
 logs/
 
-# Python, editor, and OS files
 __pycache__/
-*.pyc
 .pytest_cache/
+.ruff_cache/
+.venv/
 .vscode/
 .idea/
 .DS_Store
-Thumbs.db
