@@ -1,9 +1,9 @@
-# Rahasia: jangan pernah masuk Git
+# Secrets: these must stay out of Git
 .env
 secrets/*
 !secrets/.gitkeep
 
-# Data dan hasil build
+# Data and build output
 data/*
 !data/.gitkeep
 dbt/target/
@@ -12,7 +12,7 @@ dbt/dbt_packages/
 dbt/.user.yml
 logs/
 
-# Python, editor, OS
+# Python, editor, and OS files
 __pycache__/
 *.pyc
 .pytest_cache/

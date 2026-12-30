@@ -1,6 +1,6 @@
 models:
   - name: dim_region
-    description: 514 kabupaten/kota.
+    description: 514 regencies and cities.
     columns:
       - name: region_key
         description: Surrogate key.
@@ -12,23 +12,23 @@ models:
           - not_null
           - unique
       - name: province_name
-        description: Nama provinsi (34 provinsi, sebelum pemekaran Papua 2022).
+        description: Province name (34 provinces, before Papua was split in 2022).
         data_tests:
           - not_null
       - name: longitude
-        description: Titik di dalam wilayah, untuk peta.
+        description: A point inside the area, for maps.
         data_tests:
           - not_null
       - name: latitude
-        description: Titik di dalam wilayah, untuk peta.
+        description: A point inside the area, for maps.
         data_tests:
           - not_null
 
   - name: dim_country
-    description: Negara dan wilayah, ditambah satu baris UNK untuk petak yang tidak diketahui negaranya.
+    description: Countries and territories, plus one UNK row for tiles without a known country.
     columns:
       - name: country_code
-        description: Kode Natural Earth (ADM0_A3); sebagian kecil berbeda dari ISO.
+        description: Natural Earth code (ADM0_A3); a few differ from ISO.
         data_tests:
           - not_null
           - unique
@@ -36,15 +36,15 @@ models:
         data_tests:
           - not_null
       - name: is_asean
-        description: Anggota ASEAN, termasuk Timor-Leste.
+        description: ASEAN member, including Timor-Leste.
         data_tests:
           - not_null
 
   - name: dim_quarter
-    description: Kuartal yang datanya tersedia.
+    description: Quarters with data.
     columns:
       - name: quarter_key
-        description: Tahun dan kuartal, misalnya 20263.
+        description: Year and quarter, for example 20263.
         data_tests:
           - not_null
           - unique
@@ -54,7 +54,7 @@ models:
           - unique
 
   - name: dim_network_type
-    description: Jenis jaringan.
+    description: Network types.
     columns:
       - name: network_type_key
         data_tests:
@@ -66,14 +66,14 @@ models:
           - unique
 
   - name: fct_network_performance
-    description: Kecepatan internet per petak di Indonesia.
+    description: Internet speed per tile in Indonesia.
     data_tests:
       - unique_combination:
           arguments:
             columns: [quadkey, quarter_key, network_type_key]
     columns:
       - name: quadkey
-        description: Alamat petak (degenerate dimension).
+        description: Tile address (degenerate dimension).
         data_tests:
           - not_null
       - name: region_key
@@ -98,16 +98,16 @@ models:
                 to: ref('dim_network_type')
                 field: network_type_key
       - name: tests
-        description: Bobot untuk menghitung rata-rata.
+        description: Weight for averages.
         data_tests:
           - not_null
       - name: devices
-        description: Jangan dijumlah sebagai orang unik.
+        description: Do not sum them as unique people.
         data_tests:
           - not_null
 
   - name: fct_country_quarter
-    description: Kecepatan internet per negara. Rata-rata ditimbang jumlah tes.
+    description: Internet speed per country. Averages are weighted by the number of tests.
     data_tests:
       - unique_combination:
           arguments:
@@ -139,7 +139,7 @@ models:
           - not_null
 
   - name: rpt_region_quarter
-    description: Tabel dashboard per kabupaten/kota. Rata-rata ditimbang jumlah tes.
+    description: Dashboard table per regency or city. Averages are weighted by the number of tests.
     data_tests:
       - unique_combination:
           arguments:
@@ -149,25 +149,25 @@ models:
         data_tests:
           - not_null
       - name: download_growth_yoy
-        description: Pertumbuhan dibanding kuartal yang sama tahun lalu. NULL kalau data tahun lalu belum ada atau tesnya terlalu sedikit.
+        description: Growth since the same quarter last year. NULL when last year is missing or has too few tests.
       - name: is_low_sample
-        description: True kalau tesnya terlalu sedikit untuk diandalkan.
+        description: True when there are too few tests to rely on.
         data_tests:
           - not_null
       - name: coordinates
-        description: Latitude dan longitude dalam satu teks, untuk peta.
+        description: Latitude and longitude in one text, for the map.
         data_tests:
           - not_null
       - name: is_latest_quarter
         data_tests:
           - not_null
       - name: is_trend_comparable
-        description: False untuk kuartal fixed sebelum Q1 2022, waktu cakupan petaknya masih jauh lebih sedikit.
+        description: False for fixed quarters before Q1 2022, when far fewer tiles were covered.
         data_tests:
           - not_null
 
   - name: rpt_country_quarter
-    description: Tabel dashboard per negara. Rata-rata ditimbang jumlah tes.
+    description: Dashboard table per country. Averages are weighted by the number of tests.
     data_tests:
       - unique_combination:
           arguments:

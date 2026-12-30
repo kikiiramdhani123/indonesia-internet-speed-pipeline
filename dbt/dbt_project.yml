@@ -11,11 +11,11 @@ target-path: "target"
 clean-targets: ["target", "dbt_packages"]
 
 vars:
-  # "*" = semua kuartal yang sudah diunduh.
-  # Satu kuartal saja: --vars '{year: 2026, quarter: 3}'
+  # "*" = every downloaded quarter.
+  # One quarter only: --vars '{year: 2026, quarter: 3}'
   year: "*"
   quarter: "*"
-  # Di bawah jumlah tes ini, rata-rata satu wilayah ditandai kurang bisa diandalkan
+  # Averages based on fewer tests than this are flagged as unreliable
   min_reliable_tests: 100
 
 models:

@@ -1,7 +1,7 @@
 {{ config(materialized='incremental', incremental_strategy='append') }}
 
--- Satu baris = satu petak, dengan negara dan kabupaten/kotanya.
--- Lokasi petak tidak pernah berubah, jadi run berikutnya cukup memproses petak baru.
+-- One row = one tile, with its country and its regency or city.
+-- Tile locations do not change, so later runs only process new tiles.
 
 with new_tiles as (
 
@@ -25,7 +25,7 @@ points as (
 
 in_region as (
 
-    -- min() membuat hasilnya selalu sama kalau titik persis di garis batas
+    -- min() keeps the result stable when a point is exactly on a border
     select points.quadkey, min(regions.region_id) as region_id
     from points
     inner join {{ ref('int_regions') }} as regions
@@ -55,7 +55,7 @@ select
     points.quadkey,
     points.longitude,
     points.latitude,
-    -- Batas kabupaten/kota lebih rinci, jadi didahulukan daripada batas negara
+    -- Regency boundaries are more detailed, so they win over country boundaries
     case when in_region.region_id is not null then 'IDN' else in_country.country_code end as country_code,
     in_region.region_id
 from points

@@ -1,6 +1,6 @@
 seeds:
   - name: non_regency_areas
-    description: Lima poligon di data batas yang bukan kabupaten/kota.
+    description: Five polygons in the boundary data that are not regencies or cities.
     columns:
       - name: source_name
         data_tests:
@@ -10,7 +10,7 @@ seeds:
                 to: ref('stg_geoboundaries__regencies')
                 field: source_name
   - name: province_names
-    description: Nama provinsi dalam bahasa Indonesia.
+    description: Province names in Indonesian.
     columns:
       - name: source_name
         data_tests: [unique, not_null]

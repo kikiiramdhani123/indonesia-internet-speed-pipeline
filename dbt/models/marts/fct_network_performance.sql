@@ -2,7 +2,7 @@
 -- The sandbox storage quota is 10 GiB for the lifetime of the project.
 {{ config(materialized='view' if target.type == 'bigquery' else 'table') }}
 
--- Grain: satu petak di Indonesia x kuartal x jenis jaringan.
+-- Grain: one tile in Indonesia x quarter x network type.
 
 select
     quadkey,

@@ -1,4 +1,4 @@
--- Satu baris = satu kabupaten/kota (514), lengkap dengan provinsinya.
+-- One row = one regency or city (514), with its province.
 
 with regencies as (
 
@@ -8,8 +8,8 @@ with regencies as (
 
 ),
 
--- Batas provinsi dan kabupaten berasal dari sumber berbeda, jadi garisnya tidak
--- persis sama. Provinsi dipilih dari irisan luas terbesar.
+-- Province and regency boundaries come from different sources, so their lines do
+-- not match exactly. The province with the largest overlap is used.
 best_province as (
 
     select
@@ -35,7 +35,7 @@ named as (
         end as region_name,
         case when regencies.source_name like 'Kota %' then 'Kota' else 'Kabupaten' end as region_type,
         case
-            -- Pulau-pulaunya tidak tergambar di batas provinsi versi 2017
+            -- These islands are missing from the 2017 province boundaries
             when regencies.source_name = 'Kepulauan Seribu' then 'DKI Jakarta'
             else province_names.province_name
         end as province_name,
@@ -48,10 +48,10 @@ named as (
 )
 
 select
-    -- Key angka yang pendek untuk fact table
+    -- Short numeric key for the fact table
     row_number() over (order by province_name, region_name)::int as region_key,
     *,
-    -- Titik yang pasti berada di dalam wilayah, untuk peta di dashboard
+    -- A point that is always inside the region, for the dashboard map
     st_x(st_pointonsurface(geom)) as longitude,
     st_y(st_pointonsurface(geom)) as latitude
 from named

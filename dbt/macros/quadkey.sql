@@ -1,7 +1,7 @@
 {#
-  Quadkey adalah alamat petak peta. Setiap digit (0-3) menyimpan satu bit posisi X
-  dan satu bit posisi Y. Titik tengah petak dihitung dari sini karena file 2019
-  dan Q3 2021 tidak punya kolom tile_x dan tile_y.
+  A quadkey is the address of a map tile. Each digit (0-3) holds one bit of the X
+  position and one bit of the Y position. The tile center is calculated from it
+  because the 2019 and Q3 2021 files have no tile_x and tile_y columns.
 #}
 {% macro quadkey_x(column) -%}
     list_sum(list_transform(range(1, 17), i -> (substr({{ column }}, i, 1)::int & 1) << (16 - i)))

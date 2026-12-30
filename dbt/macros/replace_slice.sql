@@ -1,10 +1,10 @@
 {#
-  Strategi incremental buatan sendiri: ganti seluruh isi satu "irisan" data
-  (di sini: kuartal x jenis jaringan) dengan hasil run terbaru.
+  Custom incremental strategy: replace one whole "slice" of the data
+  (here: quarter x network type) with the result of the latest run.
 
-  Strategi bawaan delete+insert mencocokkan setiap baris lama dengan setiap baris
-  baru yang key-nya sama. Karena satu irisan berisi ratusan ribu baris, run ulang
-  jadi tidak selesai-selesai. Di sini key irisannya dibuat unik dulu.
+  The built-in delete+insert strategy matches every old row with every new row that
+  has the same key. One slice holds hundreds of thousands of rows, so a rerun did
+  not finish. Here the slice keys are made distinct first.
 #}
 {% macro get_incremental_replace_slice_sql(arg_dict) %}
     {%- set target = arg_dict['target_relation'] -%}

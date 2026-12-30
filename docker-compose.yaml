@@ -73,6 +73,7 @@ services:
       - |
         set -e
         # The pipeline service writes as root, Airflow as a normal user. Both need these files.
+        mkdir -p /app/data
         chmod -R a+rwX /app/data /app/dbt
         test -s /opt/airflow/shared/jwt_secret || python -c "import secrets; print(secrets.token_hex(32))" > /opt/airflow/shared/jwt_secret
         chown -R ${AIRFLOW_UID:-50000}:0 /opt/airflow/shared /opt/airflow/logs

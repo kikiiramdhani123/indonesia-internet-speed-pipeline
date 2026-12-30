@@ -1,4 +1,4 @@
--- Grain: satu negara x kuartal x jenis jaringan.
+-- Grain: one country x quarter x network type.
 
 select
     country_code,

@@ -1,4 +1,4 @@
--- Tabel siap pakai untuk dashboard: satu negara x kuartal x jenis jaringan.
+-- Dashboard table: one country x quarter x network type.
 
 select
     quarters.quarter_start,

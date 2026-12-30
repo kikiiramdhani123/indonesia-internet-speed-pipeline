@@ -4,8 +4,8 @@
     unique_key=['quarter_start', 'network_type']
 ) }}
 
--- Satu baris = satu negara x kuartal x jenis jaringan.
--- Petak yang titik tengahnya di laut masuk ke 'UNK', supaya total tes tetap utuh.
+-- One row = one country x quarter x network type.
+-- Tiles whose center is in the sea go to 'UNK', so no tests are lost.
 
 select
     coalesce(locations.country_code, 'UNK') as country_code,

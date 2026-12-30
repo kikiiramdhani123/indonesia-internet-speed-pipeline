@@ -1,4 +1,4 @@
--- Tabel siap pakai untuk dashboard: satu kabupaten/kota x kuartal x jenis jaringan.
+-- Dashboard table: one regency or city x quarter x network type.
 
 with aggregated as (
 
@@ -18,8 +18,8 @@ with aggregated as (
 
 compared as (
 
-    -- Pembanding diambil dari kuartal yang sama tahun lalu (key dikurangi 10).
-    -- Kalau tes tahun lalu terlalu sedikit, pembandingnya sengaja dikosongkan.
+    -- Compared with the same quarter last year (key minus 10).
+    -- The comparison is left empty when last year has too few tests.
     select
         current_quarter.*,
         last_year.avg_download_mbps as avg_download_mbps_last_year
@@ -51,8 +51,8 @@ select
     compared.tiles,
     compared.tests < {{ var('min_reliable_tests') }} as is_low_sample,
     quarters.quarter_start = max(quarters.quarter_start) over () as is_latest_quarter,
-    -- Cakupan petak fixed di data Ookla melonjak sekitar 4 kali lipat di Q1 2022,
-    -- jadi kuartal fixed sebelum itu tidak bisa dibandingkan dengan sesudahnya.
+    -- In Q1 2022 the fixed data started to cover about four times more tiles in Indonesia,
+    -- so earlier fixed quarters cannot be compared with later ones.
     network_types.network_type = 'mobile'
         or quarters.quarter_start >= date '2022-01-01' as is_trend_comparable
 from compared

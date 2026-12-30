@@ -1,7 +1,7 @@
 {#
-  Potong poligon menjadi kotak berukuran cell_size derajat.
-  Poligon negara sangat rumit; setelah dipotong, setiap petak cukup dibandingkan
-  dengan potongan di kotaknya sendiri, bukan dengan seluruh negara.
+  Cut polygons into cells of cell_size degrees.
+  Country polygons are very detailed. After cutting, each tile is compared only
+  with the pieces in its own cell instead of with whole countries.
 #}
 {% macro clip_to_grid(relation, cell_size) %}
     select

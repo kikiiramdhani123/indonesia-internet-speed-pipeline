@@ -4,8 +4,8 @@
     unique_key=['quarter_start', 'network_type']
 ) }}
 
--- Satu baris = satu petak di Indonesia x kuartal x jenis jaringan.
--- Menjalankan ulang satu kuartal menghapus lalu mengisi lagi kuartal itu saja.
+-- One row = one tile in Indonesia x quarter x network type.
+-- Rerunning a quarter deletes and refills only that quarter.
 
 select
     performance.quadkey,

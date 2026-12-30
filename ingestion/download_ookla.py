@@ -1,6 +1,6 @@
-"""Unduh data Speedtest Ookla untuk satu kuartal ke data/raw/ookla.
+"""Download one quarter of Ookla Speedtest data to data/raw/ookla.
 
-Contoh: python -m ingestion.download_ookla --year 2026 --quarter 3
+Example: python -m ingestion.download_ookla --year 2026 --quarter 3
 """
 
 import argparse
@@ -16,7 +16,7 @@ BASE_URL = "https://ookla-open-data.s3.amazonaws.com/parquet/performance"
 RAW_DIR = Path(__file__).resolve().parents[1] / "data" / "raw" / "ookla"
 NETWORK_TYPES = ("mobile", "fixed")
 
-# Kolom yang ada di SEMUA kuartal. Kolom lain tidak selalu ada (schema drift).
+# Columns that exist in EVERY quarter. Other columns come and go (schema drift).
 REQUIRED_COLUMNS = {
     "quadkey", "tile", "avg_d_kbps", "avg_u_kbps", "avg_lat_ms", "tests", "devices",
 }
@@ -29,7 +29,7 @@ def relative_path(network_type: str, year: int, quarter: int) -> str:
 
 
 def verify(path: Path) -> dict:
-    """Bandingkan baris yang benar-benar terbaca dengan jumlah di metadata Parquet."""
+    """Compare the rows that can really be read with the count in the Parquet metadata."""
     parquet = pq.ParquetFile(path)
     expected_rows = parquet.metadata.num_rows
     columns = parquet.schema_arrow.names
@@ -37,7 +37,7 @@ def verify(path: Path) -> dict:
 
     missing = REQUIRED_COLUMNS - set(columns)
     if missing:
-        raise ValueError(f"kolom wajib tidak ada: {sorted(missing)}")
+        raise ValueError(f"required columns are missing: {sorted(missing)}")
 
     with duckdb.connect() as connection:
         connection.execute("SET memory_limit = '1GB'")
@@ -48,9 +48,9 @@ def verify(path: Path) -> dict:
         ).fetchone()
 
     if rows == 0 or rows != expected_rows:
-        raise ValueError(f"terbaca {rows:,} baris, metadata mencatat {expected_rows:,}")
+        raise ValueError(f"read {rows:,} rows, the metadata says {expected_rows:,}")
     if unique_tiles != rows:
-        raise ValueError(f"ada {rows - unique_tiles:,} quadkey duplikat")
+        raise ValueError(f"{rows - unique_tiles:,} duplicate quadkeys")
     return {"rows": rows, "tests": tests, "columns": columns}
 
 
@@ -58,9 +58,9 @@ def is_published(network_type: str, year: int, quarter: int) -> bool:
     try:
         remote_info(f"{BASE_URL}/{relative_path(network_type, year, quarter)}")
     except SourceNotFound:
-        print(f"BELUM  | {network_type:<6} {year} Q{quarter} | belum terbit")
+        print(f"WAIT   | {network_type:<6} {year} Q{quarter} | not published yet")
         return False
-    print(f"TERBIT | {network_type:<6} {year} Q{quarter}")
+    print(f"READY  | {network_type:<6} {year} Q{quarter}")
     return True
 
 
@@ -72,22 +72,22 @@ def ingest(network_type: str, year: int, quarter: int) -> None:
 
     info = remote_info(url)
     if is_current(target, info):
-        print(f"LEWATI | {label} | sudah ada dan sumbernya tidak berubah")
+        print(f"SKIP   | {label} | already downloaded and the source has not changed")
         return
 
-    print(f"UNDUH  | {label} | {(info['size'] or 0) / 1e6:,.0f} MB", flush=True)
+    print(f"GET    | {label} | {(info['size'] or 0) / 1e6:,.0f} MB", flush=True)
     download(url, target, info)
     result = verify(target)
     write_meta(target, url, info, **result)
-    print(f"OK     | {label} | {result['rows']:,} baris = metadata | {result['tests']:,} tes")
+    print(f"OK     | {label} | {result['rows']:,} rows = metadata | {result['tests']:,} tests")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--year", type=int, required=True)
     parser.add_argument("--quarter", type=int, required=True, choices=(1, 2, 3, 4))
-    parser.add_argument("--type", choices=NETWORK_TYPES, help="kosongkan untuk mobile dan fixed")
-    parser.add_argument("--check", action="store_true", help="hanya cek apakah data sudah terbit")
+    parser.add_argument("--type", choices=NETWORK_TYPES, help="leave out for both mobile and fixed")
+    parser.add_argument("--check", action="store_true", help="only check whether the data is published")
     args = parser.parse_args()
     network_types = [args.type] if args.type else NETWORK_TYPES
 
@@ -99,12 +99,12 @@ def main() -> int:
         try:
             ingest(network_type, args.year, args.quarter)
         except SourceNotFound as error:
-            print(f"GAGAL  | {network_type} | belum tersedia di Ookla ({error})")
+            print(f"FAILED | {network_type} | not available from Ookla yet ({error})")
             failed = True
         except Exception as error:
-            print(f"GAGAL  | {network_type} | {type(error).__name__}: {error}")
+            print(f"FAILED | {network_type} | {type(error).__name__}: {error}")
             failed = True
-    print("INGESTION OOKLA GAGAL" if failed else "INGESTION OOKLA SUKSES")
+    print("OOKLA INGESTION FAILED" if failed else "OOKLA INGESTION SUCCEEDED")
     return int(failed)
 
 

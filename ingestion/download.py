@@ -1,4 +1,4 @@
-"""Fungsi bersama: unduh file dengan aman dan simpan catatannya."""
+"""Shared functions: download files safely and record what was downloaded."""
 
 import json
 import time
@@ -9,15 +9,15 @@ import requests
 
 CHUNK_BYTES = 1024 * 1024
 MAX_ATTEMPTS = 5
-TIMEOUT_SECONDS = (15, 60)  # (menyambung, menunggu data)
+TIMEOUT_SECONDS = (15, 60)  # (connect, wait for data)
 
 
 class SourceNotFound(Exception):
-    """File belum tersedia di sumber (HTTP 403/404)."""
+    """The file is not available at the source yet (HTTP 403/404)."""
 
 
 def remote_info(url: str) -> dict:
-    """Ambil ukuran dan ETag dari sumber tanpa mengunduh isinya."""
+    """Get the size and ETag from the source without downloading the file."""
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
             response = requests.head(url, timeout=TIMEOUT_SECONDS, allow_redirects=True)
@@ -30,13 +30,13 @@ def remote_info(url: str) -> dict:
             if attempt == MAX_ATTEMPTS:
                 raise
             _wait(attempt, error)
-    raise AssertionError("tidak pernah sampai sini")
+    raise AssertionError("unreachable")
 
 
 def download(url: str, target: Path, info: dict) -> None:
-    """Unduh ke file .part dulu, lalu ganti nama kalau ukurannya sudah pas.
+    """Download to a .part file first, then rename it once the size is right.
 
-    Kalau koneksi putus, percobaan berikutnya melanjutkan dari byte terakhir.
+    If the connection drops, the next attempt continues from the last byte.
     """
     target.parent.mkdir(parents=True, exist_ok=True)
     part = target.with_name(target.name + ".part")
@@ -70,12 +70,12 @@ def _fetch(url: str, part: Path, info: dict) -> None:
     if info["size"] is not None and size != info["size"]:
         if size > info["size"]:
             part.unlink()
-        raise IOError(f"ukuran {size:,} byte, seharusnya {info['size']:,} byte")
+        raise IOError(f"got {size:,} bytes, expected {info['size']:,} bytes")
 
 
 def _wait(attempt: int, error: Exception) -> None:
     seconds = 2**attempt
-    print(f"  percobaan {attempt} gagal ({error}); coba lagi dalam {seconds} detik", flush=True)
+    print(f"  attempt {attempt} failed ({error}); trying again in {seconds} seconds", flush=True)
     time.sleep(seconds)
 
 
@@ -84,7 +84,7 @@ def meta_path(target: Path) -> Path:
 
 
 def is_current(target: Path, info: dict) -> bool:
-    """True kalau file lokal sudah lolos verifikasi dan sumbernya belum berubah."""
+    """True if the local file was verified and the source has not changed."""
     meta_file = meta_path(target)
     if not target.is_file() or not meta_file.is_file():
         return False

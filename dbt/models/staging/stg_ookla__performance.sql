@@ -1,9 +1,9 @@
--- Satu baris = satu petak x kuartal x jenis jaringan, seluruh dunia.
+-- One row = one tile x quarter x network type, worldwide.
 
 with column_template as (
 
-    -- Schema drift: file 2019 dan Q3 2021 tidak punya kolom latency ini.
-    -- Template kosong menjamin kolomnya selalu ada (isinya NULL).
+    -- Schema drift: the 2019 and Q3 2021 files do not have these latency columns.
+    -- The empty template makes sure they always exist (as NULL).
     select
         null::double as avg_lat_down_ms,
         null::double as avg_lat_up_ms

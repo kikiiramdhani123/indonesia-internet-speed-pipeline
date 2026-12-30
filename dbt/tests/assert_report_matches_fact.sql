@@ -1,4 +1,4 @@
--- Join ke dimension tidak boleh menghilangkan atau menggandakan tes.
+-- Joining the dimensions must not lose or duplicate tests.
 select fact.tests as fact_tests, report.tests as report_tests
 from (select sum(tests) as tests from {{ ref('fct_network_performance') }}) as fact
 cross join (select sum(tests) as tests from {{ ref('rpt_region_quarter') }}) as report

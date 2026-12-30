@@ -1,6 +1,6 @@
 {{ config(enabled=target.type == 'duckdb') }}
 
--- Total tes Indonesia di fact table harus sama persis dengan data sumbernya.
+-- Indonesian tests in the fact table must equal the source data exactly.
 with source_totals as (
     select
         cast({{ quarter_key('performance.quarter_start') }} as int) as quarter_key,

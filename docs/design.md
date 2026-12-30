@@ -1,111 +1,83 @@
-# Desain: Indonesia Internet Speed Pipeline
+# Design
 
-Disetujui Rizky pada 23 Des 2026. Semua layanan gratis tanpa kartu kredit.
+This document explains what the pipeline is built for, how the data is modeled, and why each choice was made.
 
-## Tujuan
+## Questions
 
-Mengolah data terbuka Speedtest by Ookla (global) menjadi star schema tentang kecepatan internet Indonesia per kabupaten/kota, dengan pembanding antarnegara.
+1. Which regencies and cities have the slowest internet, and how fast are they catching up since 2019?
+2. How large is the gap between mobile and fixed networks in each area?
+3. Where does Indonesia stand compared with other countries?
 
-Pertanyaan yang dijawab:
+## Data sources
 
-1. Kabupaten/kota mana yang internetnya paling tertinggal, dan seberapa cepat mengejar sejak 2019?
-2. Seberapa jauh selisih jaringan mobile dan fixed di tiap wilayah?
-3. Di mana posisi Indonesia dibanding negara lain?
-
-## Sumber data
-
-| Sumber | Isi | Lisensi |
+| Source | Content | License |
 |---|---|---|
-| Ookla Open Data (S3 publik, Parquet) | 62 file: 31 kuartal (Q1 2019 – Q3 2026) × mobile dan fixed | CC BY-NC-SA 4.0 |
-| geoBoundaries IDN ADM2 | 519 poligon versi 2020: 514 kabupaten/kota + 5 area lain (danau, waduk, hutan) | CC BY 3.0 IGO |
-| geoBoundaries IDN ADM1 | 34 batas provinsi, versi 2017 | ODbL 1.0 |
-| Natural Earth 10m | batas negara | public domain |
+| Ookla Open Data (public S3, Parquet) | 62 files: 31 quarters (Q1 2019 – Q3 2026) × mobile and fixed | CC BY-NC-SA 4.0 |
+| geoBoundaries IDN ADM2 | 519 polygons from 2020: 514 regencies and cities, and 5 other areas (lakes, a reservoir, a forest) | CC BY 3.0 IGO |
+| geoBoundaries IDN ADM1 | 34 province boundaries, 2017 version | ODbL 1.0 |
+| Natural Earth 10m | country boundaries | public domain |
 
-Hasil pengukuran 23 Des 2026:
+Measured on 23 December 2026:
 
-- Total 301.440.856 baris (mobile 117.445.731, fixed 183.995.125), 15,7 GB Parquet.
-- Q3 2026: 10.118.288 baris global. Yang titiknya jatuh di kabupaten/kota 437.126 baris (mobile 181.714, fixed 255.412), berisi 8,9 juta tes, mengisi seluruh 514 kabupaten/kota.
-- `quadkey` unik per file pada Q3 2026.
-- Schema drift: file 2019 (4 kuartal) dan Q3 2021 tidak punya `tile_x`, `tile_y`, `avg_lat_down_ms`, `avg_lat_up_ms`. Koordinat dihitung dari `quadkey` untuk semua kuartal; selisihnya dengan kolom resmi hanya pembulatan (maksimal 0,00005 derajat).
+- 301,440,856 rows in total (mobile 117,445,731, fixed 183,995,125), 15.7 GB of Parquet.
+- Q3 2026 has 10,118,288 rows worldwide. Of these, 437,126 fall inside an Indonesian regency or city (mobile 181,714, fixed 255,412). They hold 8.9 million tests and cover all 514 regencies and cities.
+- Schema drift: the 2019 files and Q3 2021 have no `tile_x`, `tile_y`, `avg_lat_down_ms`, or `avg_lat_up_ms`. Coordinates are calculated from `quadkey` for every quarter. They differ from the official columns only by rounding (0.00005 degrees at most).
 
-## Arsitektur
+## Data model
 
-```
-Ookla S3 + geoBoundaries
-   │  Airflow (Docker): jadwal per kuartal + backfill
-   ▼
-data/raw (Parquet mentah di laptop)
-   ▼
-dbt + DuckDB: seragamkan skema, cleaning, spatial join (301 juta baris)
-   ▼
-Parquet hasil per kuartal × jenis jaringan
-   │  load job WRITE_TRUNCATE, satu tabel per kuartal × jenis jaringan
-   ▼
-BigQuery sandbox: dbt membentuk star schema
-   ▼
-Data Studio
-```
-
-## Model data
-
-| Tabel | Grain (satu baris =) | Isi utama |
+| Table | Grain (one row =) | Main content |
 |---|---|---|
-| `fct_network_performance` | satu petak di Indonesia × kuartal × jenis jaringan | download, upload, latency, jumlah tes, jumlah device |
-| `fct_country_quarter` | satu negara × kuartal × jenis jaringan | rata-rata tertimbang, jumlah tes, jumlah petak |
-| `dim_region` | satu kabupaten/kota | nama, provinsi |
-| `dim_country` | satu negara, plus baris `UNK` | nama, benua, penanda ASEAN |
-| `dim_quarter` | satu kuartal | tahun, kuartal, tanggal mulai |
-| `dim_network_type` | mobile atau fixed | nama |
-| `rpt_region_quarter` | satu kabupaten/kota × kuartal × jenis jaringan | tabel siap pakai untuk dashboard, termasuk pertumbuhan tahunan |
-| `rpt_country_quarter` | satu negara × kuartal × jenis jaringan | tabel siap pakai untuk dashboard, tanpa baris `UNK` |
+| `fct_network_performance` | one tile in Indonesia × quarter × network type | download, upload, latency, tests, devices |
+| `fct_country_quarter` | one country × quarter × network type | weighted averages, tests, tiles |
+| `dim_region` | one regency or city | name, province, a point for maps |
+| `dim_country` | one country, plus an `UNK` row | name, continent, ASEAN flag |
+| `dim_quarter` | one quarter | year, quarter, first day |
+| `dim_network_type` | mobile or fixed | name |
+| `rpt_region_quarter` | one regency or city × quarter × network type | dashboard table, with growth since last year |
+| `rpt_country_quarter` | one country × quarter × network type | dashboard table, without the `UNK` row |
 
-Aturan metrik: rata-rata kecepatan selalu ditimbang dengan `tests`. Hasilnya bukan median resmi Ookla, dan jumlah `devices` tidak boleh dijumlah lintas petak atau kuartal sebagai jumlah orang unik.
+Average speeds are always weighted by `tests`. They are not Ookla's official medians. `devices` must not be summed across tiles or quarters as a number of unique people.
 
-## Keputusan desain
+## Decisions
 
-| Keputusan | Alasan |
+### Processing
+
+| Decision | Reason |
 |---|---|
-| DuckDB untuk olahan berat | Kolumnar seperti BigQuery dan bisa membaca Parquet langsung. Pada tes 20,4 juta baris (2 core), 5–31 kali lebih cepat dari PostgreSQL 16. |
-| Hanya data Indonesia dan agregat negara yang masuk BigQuery | Kuota sandbox 10 GiB berlaku seumur hidup project; menghapus data tidak mengembalikannya. |
-| Satu tabel per kuartal × jenis jaringan | Load ulang cukup menimpa satu tabel, tanpa DML. |
-| Clustering, bukan partition per tanggal | Partition kuartal lama langsung melewati batas umur 60 hari di sandbox. |
-| Lokasi petak disimpan di `int_tile_locations` (incremental) | Lokasi petak tidak berubah, jadi kuartal berikutnya cukup memproses petak baru. |
-| Batas negara dipotong per 1 × 1 derajat | Join 7,9 juta petak ke negara turun dari lebih dari 9 menit (dihentikan) menjadi 14 detik (2 core). |
-| Generic test dibuat sendiri, tanpa dbt_utils | `dbt deps` mengunduh paket dari GitHub. |
-| Strategi incremental `replace_slice` buatan sendiri | `delete+insert` bawaan mencocokkan setiap baris lama dengan setiap baris baru. Run ulang satu kuartal macet lebih dari 8 menit (dihentikan); sekarang satu `dbt build` 28 detik. |
-| Petak tanpa negara masuk ke baris `UNK` | Total tes di fact table tetap sama persis dengan sumbernya. |
-| Wilayah dengan kurang dari 100 tes ditandai `is_low_sample` | Rata-ratanya kurang bisa diandalkan, dan tidak dipakai sebagai pembanding tahunan. Angka 100 adalah asumsi. |
-| Satu task `dbt_build` per run, bukan satu task per layer | View staging menunjuk ke satu kuartal. Kalau layer dipisah, dua run bisa saling menimpa view di tengah jalan. |
-| Pool Airflow `duckdb` berisi 1 slot | DuckDB hanya mengizinkan satu proses menulis. Download tetap boleh paralel. |
-| dbt di virtual environment sendiri di image Airflow | Airflow dan dbt butuh versi paket yang berbeda. |
-| `catchup=False`, histori lewat Backfill | Mengaktifkan DAG tidak langsung mengunduh 15 GB. |
-| Model marts yang sama dipakai di DuckDB dan BigQuery | Target BigQuery hanya mengganti layer `int_*` dengan view ke tabel hasil load. |
-| `fct_network_performance` berupa view di BigQuery | 9 juta baris cukup disimpan sekali, supaya hemat kuota 10 GiB. |
-| Load dilewati kalau isi tabel tidak berubah | Sidik jari isi tabel disimpan sebagai label BigQuery. |
-| DAG `publish_to_bigquery` dijalankan manual | Setiap load penuh memakan sekitar 0,65 GiB dari kuota seumur hidup. |
-| Penanda `is_latest_quarter` dan `is_trend_comparable` dihitung di dbt | Filter dashboard ikut kuartal terbaru tanpa diubah manual, dan tren fixed otomatis mulai dari Q1 2022. |
-| Lokasi BigQuery `US` | Lokasi dataset tidak bisa diubah setelah dibuat; dipilih satu untuk semuanya. |
-| dbt Core 1.11.17, bukan 1.12 atau 2.0 | Versi 1.12 mengunduh file dari GitHub Releases waktu di-install, dan koneksi itu diputus di laptop pengembangan. Critical support 1.11 berakhir 18 Des 2026, jadi naik versi kalau akses GitHub Releases sudah tersedia. |
+| DuckDB for the heavy work | It is columnar like BigQuery and reads Parquet directly. In a test with 20.4 million rows on 2 cores, it was 5 to 31 times faster than PostgreSQL 16. |
+| Tile locations are stored in `int_tile_locations` (incremental) | A tile never moves, so the next quarter only processes new tiles. |
+| Country borders are cut into 1 × 1 degree cells | Joining 7.9 million tiles to countries went from more than 9 minutes (stopped) to 14 seconds on 2 cores. |
+| A custom incremental strategy, `replace_slice` | The built-in `delete+insert` matches every old row with every new row. Rerunning one quarter took more than 8 minutes (stopped). Now a full `dbt build` takes 28 seconds. |
+| Tiles without a country go to an `UNK` row | The total number of tests in the fact table stays equal to the source. |
+| Areas with fewer than 100 tests get `is_low_sample` | Their averages are less reliable, and they are not used as a comparison for the next year. The limit of 100 is my own assumption. |
+| `is_latest_quarter` and `is_trend_comparable` are calculated in dbt | The dashboard filters follow the newest quarter without manual changes, and the fixed trend starts in Q1 2022. |
+| Generic tests are written in the project, without dbt_utils | `dbt deps` downloads packages from GitHub, which was blocked on my network. |
 
-## Batasan yang ditulis di README
+### Airflow
 
-- Batas wilayah versi 2020, jadi provinsi hasil pemekaran Papua 2022 belum ada.
-- Sekitar 1,9% tes dunia tidak punya negara karena titik tengah petaknya jatuh di laut.
-- Tren fixed Indonesia sebelum Q1 2022 tidak bisa dibandingkan langsung dengan sesudahnya: cakupan petak di data Ookla melonjak sekitar 4 kali lipat (sudah dicek di file mentah). Tren mobile tidak terkena.
-- Satu baris adalah rata-rata tes di satu petak sekitar 600 × 600 meter; data operator tidak tersedia.
-- Tabel BigQuery kedaluwarsa setelah 60 hari dan dibangun ulang dengan menjalankan DAG.
+| Decision | Reason |
+|---|---|
+| One `dbt_build` task per run, not one per layer | The staging view points at one quarter. With separate tasks, two runs could overwrite each other's view halfway. |
+| An Airflow pool named `duckdb` with 1 slot | DuckDB allows one writer at a time. Downloads can still run in parallel. |
+| `catchup=False`, with history loaded by a backfill | Turning on the DAG does not immediately download 15 GB. |
+| dbt has its own virtual environment in the Airflow image | Airflow and dbt need different versions of the same packages. |
+| The `publish_to_bigquery` DAG is started by hand | A full load uses about 0.65 GiB of a quota that never resets. |
 
-## Tahapan
+### BigQuery
 
-| Tahap | Yang dikerjakan | Selesai kalau |
-|---|---|---|
-| 0. Setup | Docker, sandbox, uji koneksi, repo | smoke test BigQuery sukses |
-| 1. Ingestion | unduh Ookla dan batas wilayah, mulai dari 1 kuartal | jumlah baris sama dengan metadata Parquet |
-| 2. Staging + intermediate | seragamkan skema, cleaning, spatial join | semua dbt test lolos |
-| 3. Marts | star schema | total tes sama dengan data hulu |
-| 4. Airflow | satu DAG, backfill 31 kuartal | sukses dari nol |
-| 5. Rilis BigQuery | load dan dbt target `bigquery` | angka sama dengan DuckDB |
-| 6. Dashboard | Data Studio 1–2 halaman | link publik dan screenshot tersimpan |
-| 7. CI + README | GitHub Actions, dbt docs, README | orang lain bisa menjalankannya dari README |
+| Decision | Reason |
+|---|---|
+| Only Indonesian tiles and country totals are loaded | The sandbox has 10 GiB of storage for the lifetime of a project, and deleting data does not give it back. |
+| One raw table per quarter and network type | Reloading replaces one table and needs no DML, which the sandbox does not allow. |
+| Clustering instead of date partitions | Partitions of old quarters would pass the 60-day limit of the sandbox immediately. |
+| The same mart models run on DuckDB and BigQuery | The BigQuery target only replaces the `int_*` layer with views on the loaded tables. |
+| `fct_network_performance` is a view in BigQuery | The 9 million rows are stored once, which saves quota. |
+| Tables with unchanged content are not loaded again | A fingerprint of the content is stored as a BigQuery label. |
 
-Repo: `indonesia-internet-speed-pipeline` (terpisah). Setelah selesai, `my_portfolio` diisi ringkasan dan link.
+### Versions and CI
+
+| Decision | Reason |
+|---|---|
+| dbt Core 1.11.17, not 1.12 or 2.0 | Version 1.12 downloads a file from GitHub Releases during installation, and that connection is blocked on my development laptop. Critical support for 1.11 ended on 18 December 2026, so this should be upgraded once that access is available. |
+| CI runs on one real quarter instead of made-up sample data | It uses the same commands as the README, and a clean build of 10.1 million rows takes less than a minute. The raw files are cached between runs. |
+| CI does not connect to BigQuery | It would need a key in GitHub and use storage quota on every push. BigQuery is checked by `compare_warehouses.py` after each publish instead. |

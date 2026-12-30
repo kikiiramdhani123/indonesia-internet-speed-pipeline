@@ -1,16 +1,24 @@
 # Indonesia Internet Speed Pipeline
 
-A batch data pipeline that turns 301 million rows of open Speedtest by Ookla data (Q1 2019 – Q3 2026) into a star schema of internet speed for all 514 Indonesian regencies and cities.
+[![CI](https://github.com/kikiiramdhani123/indonesia-internet-speed-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/kikiiramdhani123/indonesia-internet-speed-pipeline/actions/workflows/ci.yml)
 
-**Status:** stage 6 of 7 (dashboard in Data Studio). Next: CI and the final README.
+How fast is the internet in each part of Indonesia, and is it catching up? Ookla publishes its Speedtest results as open data, but one row is a map tile of about 600 x 600 meters, not a place name. This pipeline processes 301 million of those rows (Q1 2019 to Q3 2026), finds the regency or city for each tile, and builds a star schema and a dashboard from the result.
 
-## Dashboard
+Everything runs on free tools: Docker on a laptop, the BigQuery sandbox, and Data Studio. No credit card is needed.
 
-[Open the live dashboard in Data Studio](https://datastudio.google.com/reporting/a67bdbd6-e508-474e-879c-4d1ebc6e41cf)
+[Live dashboard](https://datastudio.google.com/reporting/a67bdbd6-e508-474e-879c-4d1ebc6e41cf) | [dbt docs](https://kikiiramdhani123.github.io/indonesia-internet-speed-pipeline/) | [Design decisions](docs/design.md)
 
 ![Dashboard with download speed by quarter, a map of regencies and cities, the slowest areas, and a comparison with ASEAN countries](docs/dashboard/dashboard.png)
 
-The line chart covers every quarter since 2019. The other charts show the latest quarter only. The live version reads BigQuery sandbox tables, which expire after 60 days, so there is also a [PDF copy](docs/dashboard/dashboard.pdf) from 29 December 2026.
+The live dashboard reads BigQuery sandbox tables, which expire after 60 days, so there is also a [PDF copy](docs/dashboard/dashboard.pdf) from 29 December 2026.
+
+## What the data shows
+
+- Average mobile download speed in Indonesia went from 10.4 Mbps in Q1 2019 to 79.3 Mbps in Q3 2026.
+- In Q3 2026 that puts Indonesia 8th out of 11 ASEAN countries on mobile. Brunei is first with 295.6 Mbps.
+- The gap inside the country is large. Kota Metro in Lampung reached 139.8 Mbps on mobile, Kabupaten Tambrauw in Papua Barat 12.1 Mbps.
+
+These are averages weighted by the number of tests, so they differ from the medians that Ookla reports.
 
 ## How it works
 
@@ -30,36 +38,50 @@ BigQuery: the same dbt marts, checked against DuckDB
 Data Studio dashboard, reading the 2 reporting tables
 ```
 
-Design decisions and their reasons are in [docs/design.md](docs/design.md) (in Indonesian for now).
+Three things needed extra work:
+
+- **The columns change over time.** The 2019 and Q3 2021 files have no tile coordinates, so I calculate them from the tile ID (quadkey) for every quarter.
+- **Matching millions of tiles to country borders was too slow.** I stopped the first version after 9 minutes. After cutting the borders into 1 x 1 degree cells, the same join took 14 seconds.
+- **Rerunning a quarter did not finish.** dbt's built-in `delete+insert` compared every old row with every new row, and I stopped it after 8 minutes. With a small custom strategy that replaces one quarter at a time, the whole `dbt build` takes 28 seconds.
+
+The other decisions and their reasons are in [docs/design.md](docs/design.md).
+
+## Tests
+
+On every push, GitHub Actions downloads one real quarter (10.1 million rows), builds all models, and runs the dbt tests. One of them checks that no row is lost between the raw files and staging. Others check that the number of tests in the fact tables equals the source. A second job starts Airflow and checks that both DAGs load.
+
+After publishing to BigQuery, `scripts/compare_warehouses.py` compares every mart with DuckDB and fails if anything differs.
 
 ## Run it
 
-You need Docker with at least 7 GB of memory, and about 40 GB of free disk space for the full history.
+You need Docker with at least 7 GB of memory. One quarter needs about 6 GB of free disk space, the full history about 40 GB.
 
-1. Copy `.env.example` to `.env`.
-2. Start Airflow:
+**One quarter, without Airflow:**
 
-   ```powershell
-   docker compose build
-   docker compose up -d
-   ```
+```powershell
+Copy-Item .env.example .env
+docker compose build pipeline
+docker compose run --rm pipeline python -m ingestion.download_boundaries
+docker compose run --rm pipeline python -m ingestion.download_ookla --year 2026 --quarter 3
+docker compose run --rm pipeline dbt build --vars '{year: 2026, quarter: 3}'
+docker compose run --rm pipeline python scripts/preview_marts.py
+```
 
-3. Open http://localhost:8080 and turn on the `internet_speed_quarterly` DAG. The latest quarter runs automatically.
-4. To load the full history, choose **Trigger → Backfill** with the dates 2019/01/01 to 2026/07/01.
-5. Look at the results after all runs have finished:
+On macOS or Linux, use `cp` instead of `Copy-Item`.
 
-   ```powershell
-   docker compose build pipeline
-   docker compose run --rm pipeline python scripts/preview_marts.py
-   ```
+**The full history, with Airflow:**
 
-Stop Airflow with `docker compose down`. The data and run history are kept.
+1. Copy `.env.example` to `.env`, then run `docker compose build` and `docker compose up -d`.
+2. Open http://localhost:8080 and turn on the `internet_speed_quarterly` DAG. The latest quarter runs automatically.
+3. Choose **Trigger → Backfill** with the dates 2019/01/01 to 2026/07/01.
+
+Stop Airflow with `docker compose down`. The data and run history are kept. DuckDB allows one writer at a time, so do not run dbt by hand while an Airflow run is active.
 
 The Airflow UI has no login page. This is safe only because its port is open to your own computer and nothing else.
 
 ## Publish to BigQuery
 
-You need a free BigQuery sandbox project and a service account with the roles BigQuery Job User and BigQuery Data Editor. Put its key in `secrets/gcp-key.json`.
+You need the full history, a free BigQuery sandbox project, and a service account with the roles BigQuery Job User and BigQuery Data Editor. Put your project ID in `.env` and the key in `secrets/gcp-key.json`. Git ignores both files.
 
 1. Check the plan first. This loads nothing:
 
@@ -71,15 +93,13 @@ You need a free BigQuery sandbox project and a service account with the roles Bi
 
 The sandbox has 10 GiB of storage for the lifetime of a project, and a full load uses about 0.65 GiB. Tables that did not change are skipped. Tables expire after 60 days, so trigger the DAG again to rebuild them.
 
-## Run a single step without Airflow
+## Limits of the data
 
-```powershell
-docker compose run --rm pipeline python -m ingestion.download_boundaries
-docker compose run --rm pipeline python -m ingestion.download_ookla --year 2026 --quarter 3
-docker compose run --rm pipeline dbt build --vars '{year: 2026, quarter: 3}'
-```
-
-DuckDB allows one writer at a time, so do not run dbt this way while an Airflow run is active.
+- Fixed broadband before Q1 2022 cannot be compared with later quarters, because the data started to cover about four times more tiles in Indonesia. The dashboard leaves those quarters out.
+- Mobile speed jumped from 58.4 to 79.3 Mbps in Q3 2026. The jump is in Ookla's raw files, and I have not found the cause.
+- Regency boundaries are from 2020, so the Papua provinces created in 2022 are missing.
+- About 1.9% of tests worldwide have no country, because the center of their tile is in the sea.
+- The data does not say which operator was tested.
 
 ## Data sources and licenses
 
