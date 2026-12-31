@@ -50,7 +50,7 @@ Average speeds are always weighted by `tests`. They are not Ookla's official med
 | A custom incremental strategy, `replace_slice` | The built-in `delete+insert` matches every old row with every new row. Rerunning one quarter took more than 8 minutes (stopped). Now a full `dbt build` takes 28 seconds. |
 | Tiles without a country go to an `UNK` row | The total number of tests in the fact table stays equal to the source. |
 | Areas with fewer than 100 tests get `is_low_sample` | Their averages are less reliable, and they are not used as a comparison for the next year. The limit of 100 is my own assumption. |
-| `is_latest_quarter` and `is_trend_comparable` are calculated in dbt | The dashboard filters follow the newest quarter without manual changes, and the fixed trend starts in Q1 2022. |
+| `is_latest_quarter` and `is_trend_comparable` are calculated in dbt | Most dashboard filters follow the newest quarter without manual changes, and the fixed trend starts in Q1 2022. Chart titles and the two cards that compare with last year have fixed dates and need a manual update. |
 | Generic tests are written in the project, without dbt_utils | `dbt deps` downloads packages from GitHub, which was blocked on my network. |
 
 ### Airflow

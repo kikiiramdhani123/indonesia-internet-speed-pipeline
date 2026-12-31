@@ -8,9 +8,9 @@ Everything runs on free tools: Docker on a laptop, the BigQuery sandbox, and Dat
 
 [Live dashboard](https://datastudio.google.com/reporting/a67bdbd6-e508-474e-879c-4d1ebc6e41cf) | [dbt docs](https://kikiiramdhani123.github.io/indonesia-internet-speed-pipeline/) | [Design decisions](docs/design.md)
 
-![Dashboard with download speed by quarter, a map of regencies and cities, the slowest areas, and a comparison with ASEAN countries](docs/dashboard/dashboard.png)
+![Dashboard with the latest mobile and fixed speeds, a map of regencies and cities, download speed by quarter, the slowest areas, and a comparison with ASEAN countries](docs/dashboard/dashboard.png)
 
-The live dashboard reads BigQuery sandbox tables, which expire after 60 days, so there is also a [PDF copy](docs/dashboard/dashboard.pdf) from 29 December 2026.
+The live dashboard reads BigQuery sandbox tables, which expire after 60 days, so there is also a [PDF copy](docs/dashboard/dashboard.pdf) from 31 December 2026.
 
 ## What the data shows
 
